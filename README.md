@@ -12,9 +12,10 @@
 
 ---
 
-# 🌱 agriDesignR
+# 🌱 agriDesignR <img src="man/figures/logo.png" align="right" width="135" alt="agriDesignR Hex Logo" />
 
 **Motor Asistido de Decisión, Diagnóstico y Modelos Mixtos para Ciencias Agronómicas y Biológicas**
+
 
 `agriDesignR` es un paquete de R diseñado para cerrar la brecha entre la teoría del diseño experimental y la práctica estadística real en agronomía, biotecnología vegetal y biología experimental. A diferencia de las herramientas estadísticas tradicionales que asumen que el investigador ya conoce la parametrización matemática exacta, `agriDesignR` actúa como un **auditor y motor de decisión asistido integral**:
 
@@ -183,7 +184,8 @@ print(reporte)
 ---
 
 ## 👨‍💻 Autor & Contacto
-* **Autor**: **Paul Lopez** (Candidato a Doctor en Ciencias de la Agricultura y la Naturaleza / Biotecnología Vegetal)
+* **Autor**: **Paul Lopez** (Estudiante del Doctorado en Biotecnología Vegetal | Profesor Universitario de Aplicaciones Estadísticas (Pregrado))
 * **Afiliación**: Pontificia Universidad Católica de Chile
 * **GitHub**: [@PALP31](https://github.com/PALP31)
 * **Licencia**: MIT License (2026)
+
