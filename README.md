@@ -3,11 +3,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/PALP31/agriDesignR/releases"><img src="https://img.shields.io/github/v/release/PALP31/agriDesignR?style=flat-square&color=00e5bc&label=Release" alt="Release"></a>
   <a href="https://github.com/PALP31/agriDesignR"><img src="https://img.shields.io/badge/R-v4.0+-276DC3.svg?style=flat-square&logo=R&logoColor=white" alt="R version"></a>
   <a href="https://github.com/PALP31/agriDesignR/actions"><img src="https://img.shields.io/badge/Tests-81%20Passing%20(100%25)-2ecc71.svg?style=flat-square" alt="Tests"></a>
   <a href="https://github.com/PALP31/agriDesignR/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="License"></a>
-  <a href="https://github.com/PALP31/agriDesignR"><img src="https://img.shields.io/badge/Shiny%20App-Interactive%20GUI-52b788.svg?style=flat-square&logo=RStudio&logoColor=white" alt="Shiny GUI"></a>
-  <a href="https://github.com/PALP31/agriDesignR"><img src="https://img.shields.io/badge/Mixed%20Models-lme4%20%7C%20nlme%20%7C%20glmmTMB-00e5bc.svg?style=flat-square" alt="Engines"></a>
+  <a href="https://github.com/PALP31/agriDesignR"><img src="https://img.shields.io/badge/Shiny%20GUI-launch__app()-52b788.svg?style=flat-square&logo=RStudio&logoColor=white" alt="Shiny GUI"></a>
+  <a href="https://github.com/PALP31/agriDesignR"><img src="https://img.shields.io/badge/Engines-Classical%20ANOVA%20%7C%20lme4%20%7C%20nlme%20%7C%20glmmTMB-00e5bc.svg?style=flat-square" alt="Engines"></a>
 </p>
 
 ---
@@ -16,159 +17,221 @@
 
 **Motor Asistido de Decisión, Diagnóstico y Modelos Mixtos para Ciencias Agronómicas y Biológicas**
 
+`agriDesignR` es un paquete de R diseñado para resolver una necesidad crítica en la investigación agrícola, biotecnología vegetal y biología experimental: **cerrar la brecha entre el diseño experimental sobre el papel y la parametrización estadística rigurosa**.
 
-`agriDesignR` es un paquete de R diseñado para cerrar la brecha entre la teoría del diseño experimental y la práctica estadística real en agronomía, biotecnología vegetal y biología experimental. A diferencia de las herramientas estadísticas tradicionales que asumen que el investigador ya conoce la parametrización matemática exacta, `agriDesignR` actúa como un **auditor y motor de decisión asistido integral**:
+A diferencia de paquetes que asumen que el usuario ya conoce de antemano la parametrización matemática exacta (`lme4`, `glmmTMB`, `aov`), `agriDesignR` actúa como un **árbitro metodológico y motor de decisión asistido integral**:
 
-1. **Antes de Sembrar (Pre-Ensayo)**: Diagnostica gradientes ambientales en invernaderos/campos, recomienda el diseño óptimo (DCA, DBCA, Split-Plot, Split-Split-Plot), calcula réplicas mínimas para garantizar poder estadístico, dibuja el croquis espacial 2D de las mesas y genera la plantilla CSV lista para fenotipar.
-2. **Después de Cosechar (Post-Ensayo)**: Audita supuestos con diagnósticos en lenguaje natural, ajusta modelos mixtos multi-motor (`lme4`, `nlme`, `glmmTMB`, `lm`), descompone interacciones complejas en efectos simples, remedia violaciones automáticamente (Box-Cox, `varIdent`, GLMM), calcula la **Eficiencia Relativa ($RE$) de Cochran-Cox**, genera rankings agronómicos con **Cohen's $d$**, produce figuras listas para revistas (*Nature style*) y redacta informes científicos completos en Markdown.
-3. **Interfaz Interactiva**: Incluye una **aplicación web Shiny (`launch_app()`)** para ejecutar todo el flujo sin escribir una sola línea de código.
+1. **Antes de Sembrar (Pre-Ensayo)**: Diagnostica gradientes ambientales en invernaderos/campos, recomienda el diseño óptimo (DCA, DBCA, Factorial, Split-Plot, Split-Split-Plot, Cuadro Latino), calcula réplicas mínimas para garantizar poder estadístico, dibuja el **croquis espacial 2D de las mesas con unidades experimentales (macetas)** y genera la plantilla CSV lista para fenotipar.
+2. **Después de Cosechar (Post-Ensayo)**: Audita supuestos, ajusta tanto **ANOVA Clásico Tradicional (`aov` / `lm`)** como **Modelos Lineales Mixtos (LMM / GLMM)** con grados de libertad Kenward-Roger / Satterthwaite, descompone interacciones en **efectos simples**, aplica **remedios automáticos** (Box-Cox / `varIdent`), evalúa la **Eficiencia Relativa del Bloqueo (Cochran & Cox)** y genera **figuras vectoriales estilo *Nature*** e informes doctorales en Markdown.
+3. **Interfaz Interactiva**: Incluye una aplicación web completa en Bootstrap 5 (`launch_app()`).
 
 ---
 
-## 🏛️ Arquitectura Modular del Paquete
+## 🎯 Árbol de Decisión Riguroso: ¿Cuándo usar cada Diseño?
+
+`agriDesignR` incorpora reglas de decisión metodológicas estrictas para prevenir malas prácticas (como confundir factoriales con parcelas divididas o crear bloques innecesarios):
 
 ```
-   ╔════════════════════════════════════════════════════════════════════════╗
-   ║               FASE 1: ANTES DE SEMBRAR (Pre-Ensayo)                    ║
-   ╚════════════════════════════════════════════════════════════════════════╝
-                                       │
-      1. Asistente de Decisión Física  │ plan_experiment(setting = "greenhouse", ...)
-         (¿Invernadero? ¿Mesas?        │ ──► Diagnostica gradientes y recomienda
-          ¿Factores macro como calor?) │     DCA, DBCA, Split-Plot o Split-Split-Plot
-                                       │
-      2. Generación del Mapa & Croquis │ generate_layout(design = "RCBD", ...)
-         (Aleatorización espacial 2D)  │ ──► Dibuja el mapa de mesas con etiquetas (Plot_ID)
-                                       │     y exporta el CSV vacío para fenotipar
-                                       ▼
-   ╔════════════════════════════════════════════════════════════════════════╗
-   ║          [ EJECUCIÓN DEL ENSAYO & COSECHA DE PLANTAS / DATOS ]         ║
-   ╚════════════════════════════════════════════════════════════════════════╝
-                                       │
-                                       ▼
-   ╔════════════════════════════════════════════════════════════════════════╗
-   ║             FASE 2: DESPUÉS DE COSECHAR (Post-Ensayo)                  ║
-   ╚════════════════════════════════════════════════════════════════════════╝
-                                       │
-      3. Auditoría de Balance          │ check_design()  ──►  suggest_model()
-      4. Ajuste Mixto + Supuestos      │ fit_experiment()  ──►  remedy()
-      5. Post-Hoc con Letras (CLD)     │ agri_posthoc(..., by = c(...))
-      6. Eficiencia Relativa del Bloque│ calc_design_efficiency()
-      7. Gráficos & Informe Doctoral   │ plot_publication() + experiment_report()
+                               ¿Existe heterogeneidad espacial o temporal?
+                                              │
+                     ┌────────────────────────┴────────────────────────┐
+                    NO                                                SÍ
+                     │                                                 │
+          ¿Ambiente 100% homogéneo?                          ¿Cuántos gradientes existen?
+    (Cámara de cultivo, in vitro, sustrato uniforme)                   │
+                     │                                ┌────────────────┴────────────────┐
+           🌿 DCA / CRD                              1 GRADIENTE                   2 GRADIENTES
+     (Completamente al Azar)               (Mesas de invernadero, pendiente)      (Luz + Ventilación)
+   Modelo: lm(y ~ Tratamiento)                        │                                 │
+                                            ¿Hay restricción física               🏛️ CUADRO LATINO
+                                            al aplicar un factor?             Modelo: lm(y ~ Fila + Col + Trt)
+                                                      │
+                                      ┌───────────────┴───────────────┐
+                                     NO                               SÍ (Macro-factor: temperatura de
+                                      │                                   cámara, riego por inundación)
+                            🌾 DBCA / RCBD                            │
+                       (Bloques Completos al Azar)                 🌱 SPLIT-PLOT
+                      Modelo: lm(y ~ Bloque + Trt)            (Parcelas Divididas)
+                   o lm(y ~ Bloque + FactorA * FactorB)    Error A: (1 | Bloque:FactorA)
+                                                           Error B: Residual
 ```
+
+### 📋 Criterios Metodológicos:
+* **DCA (Completamente al Azar / CRD)**: Usar **únicamente** cuando el ambiente es 100% homogéneo (cámaras de cultivo, fitotrones, placas Petri *in vitro*). Si no hay gradiente, bloquear reduce grados de libertad del error residual y **disminuye el poder estadístico**.
+* **DBCA (Bloques Completos al Azar / RCBD)**: Usar cuando existe **un gradiente** (ej: mesas de invernadero, gradiente de luz o pendiente de campo). Todos los tratamientos deben poder aleatorizarse de forma independiente dentro de cada mesa/bloque.
+* **Split-Plot (Parcelas Divididas)**: Usar **ESTRICTAMENTE** cuando existe una **restricción física en la aleatorización** (ej: la temperatura se aplica a la mesa completa y los genotipos se aleatorizan dentro de cada mesa). **NUNCA usar Split-Plot solo por tener 2 factores**. Si ambos factores se pueden aleatorizar maceta por maceta, se **DEBE** usar un **DBCA Factorial**.
+* **Split-Split-Plot (Parcelas Sub-Subdivididas)**: Cuando existen **dos niveles jerárquicos** de restricción física (3 factores).
+* **Cuadro Latino (Latin Square)**: Cuando existen **dos gradientes perpendiculares** (ej: Filas en sentido de la luz y Columnas en sentido de los extractores de aire).
+* **Medidas Repetidas (Repeated Measures)**: Cuando la misma maceta/planta se evalúa a lo largo del tiempo ($T_1, T_2, \dots, T_k$).
+
+---
+
+## 🗺️ Croquis Espaciales 2D del Invernadero y Unidades Experimentales
+
+`generate_layout()` y `plot(layout)` generan el croquis espacial de siembra detallando cada **Mesa / Bloque**, **Posición de Maceta** y **Código Único de Unidad Experimental (`Plot_ID`)**:
+
+<p align="center">
+  <img src="man/figures/layout_greenhouse_2D.png" alt="Croquis 2D Invernadero Split-Plot" width="95%" style="border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);">
+</p>
+
+---
+
+## 📊 Marco Estadístico Dual: ANOVA Clásico vs. Modelos Mixtos
+
+`agriDesignR` ofrece soporte de primer nivel para ambas aproximaciones estadísticas:
+
+| Característica | 🏛️ ANOVA Clásico Tradicional (`aov` / `lm`) | 🚀 Modelos Lineales Mixtos (`lme4` / `glmmTMB`) |
+| :--- | :--- | :--- |
+| **Cuándo Elegirlo** | Diseños perfectamente balanceados, bloques fijos de invernadero, tablas estándar para tesis de pregrado/magíster. | Datos desbalanceados, macetas/plantas perdidas, estructuras jerárquicas reales (Split-Plot), bloques como muestra aleatoria. |
+| **Pruebas de Hipótesis** | Pruebas F exactas (Sumas de Cuadrados Tipo I, II, III). | Pruebas F con corrección de **Kenward-Roger** o Satterthwaite. |
+| **Comparaciones Múltiples** | `TukeyHSD()`, Fisher LSD, Duncan, Scheffé. | `emmeans` con ajuste Tukey, descomposición en **efectos simples (`by = ...`)**. |
+| **Sintaxis R** | `aov(Y ~ Bloque + FactorA * FactorB, data)` | `lmer(Y ~ FactorA * FactorB + (1\|Bloque), data)` |
 
 ---
 
 ## 📦 Instalación
 
-Puedes instalar la versión de desarrollo de `agriDesignR` directamente desde GitHub usando `remotes` o `devtools`:
+Puedes instalar la versión oficial de desarrollo directamente desde GitHub con `remotes`:
 
 ```r
-# Instalar paquete remotes si no lo tienes
-if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
+# Instalar remotes si no lo tienes instalado
+if (!requireNamespace("remotes", quietly = TRUE)) {
+  install.packages("remotes")
+}
 
-# Instalar agriDesignR desde GitHub
+# Instalar agriDesignR
 remotes::install_github("PALP31/agriDesignR")
 ```
 
 ---
 
-## 🖥️ Interfaz Gráfica Interactiva (Shiny App)
+## 🚀 Guía de Uso Rápido (Paso a Paso)
 
-Para iniciar la aplicación interactiva en tu navegador web:
-
-```r
-library(agriDesignR)
-
-# Lanzar Dashboard Interactivo
-launch_app()
-```
-
----
-
-## ⚡ Guía de Inicio Rápido (Línea de Comandos)
-
-### 1. Planificación Pre-Ensayo (Invernadero / Campo)
+### 1. Planificación Pre-Ensayo y Croquis de Siembra 2D
 
 ```r
 library(agriDesignR)
 
-# Asistente de diseño para ensayo trifactorial (Temperatura x Riego x Genotipo)
+# Diagnosticar si necesitas DCA, DBCA o Split-Plot para tu invernadero
 plan <- plan_experiment(
   setting = "greenhouse",
   treatments = list(
     temperature = c("22C", "36C"),
-    irrigation = c("Well_Watered", "Drought"),
-    genotype = paste0("G", 1:4)
+    genotype = paste0("G", 1:5)
   ),
   whole_plot_factor = "temperature",
-  sub_plot_factor = "irrigation",
-  sub_sub_plot_factor = "genotype",
+  sub_plot_factor = "genotype",
   spatial_gradients = "table_to_table"
 )
 print(plan)
 
-# Generar croquis espacial y exportar plantilla CSV de siembra
-lay <- generate_layout(
-  design = "Split-Split-Plot",
-  treatments = list(
-    temperature = c("22C", "36C"),
-    irrigation = c("Well_Watered", "Drought"),
-    genotype = paste0("G", 1:4)
-  ),
+# Generar el croquis aleatorizado de las mesas y exportar plantilla CSV para fenotipar
+layout_siembra <- generate_layout(
+  design = "Split-Plot",
+  treatments = list(temperature = c("22C", "36C"), genotype = paste0("G", 1:5)),
   replications = 4,
-  seed = 42,
-  output_csv = "plan_siembra_invernadero.csv"
+  seed = 123,
+  output_csv = "plantilla_siembra_invernadero.csv"
 )
 
-# Visualizar mapa de mesas en 2D
-plot(lay)
+# Dibujar el mapa 2D de las mesas y macetas
+plot(layout_siembra)
 ```
 
 ---
 
-### 2. Análisis Post-Cosecha con Modelos Mixtos y Post-Hoc
+### 2. Opción A: Análisis con ANOVA Clásico Tradicional & Tukey HSD
 
 ```r
-# Cargar datos de estrés térmico en Trigo Duro
+# Cargar datos de trigo
 data("wheat_splitplot")
 
-# 1. Ajuste del modelo mixto con grados de libertad Kenward-Roger y ANOVA Tipo III
-fit <- fit_experiment(
+# 1. Sugerencia de sintaxis para ANOVA y Modelos Mixtos
+diag <- check_design(wheat_splitplot, response = "grain_yield", main_plot = "temperature", sub_plot = "genotype", block = "block")
+sugg <- suggest_model(diag)
+print(sugg)
+
+# 2. Ajuste mediante ANOVA clásico
+fit_aov <- aov(grain_yield ~ block + temperature * genotype, data = wheat_splitplot)
+summary(fit_aov)
+
+# 3. Comparaciones múltiples estándar de Tukey
+TukeyHSD(fit_aov, "genotype")
+```
+
+---
+
+### 3. Opción B: Modelos Mixtos (`lme4`), Efectos Simples y Remedios
+
+```r
+# 1. Ajuste con grados de libertad Kenward-Roger y semáforo de supuestos
+fit_lmm <- fit_experiment(
   data = wheat_splitplot,
   response = "grain_yield",
   main_plot = "temperature",
   sub_plot = "genotype",
   block = "block"
 )
-print(fit)
+print(fit_lmm)
 
-# 2. Comparaciones múltiples de Tukey con letras compactas (CLD)
-post <- agri_posthoc(fit, trt = "genotype", method = "tukey")
-print(post)
-
-# 3. Descomposición en Efectos Simples (genotipos dentro de cada temperatura)
-post_simples <- agri_posthoc(fit, trt = "genotype", by = "temperature", method = "tukey")
+# 2. Descomposición en Efectos Simples (Genotipos dentro de cada Temperatura)
+post_simples <- agri_posthoc(fit_lmm, trt = "genotype", by = "temperature", method = "tukey")
 print(post_simples)
 
-# 4. Soluciones automáticas si hay violaciones (Box-Cox / varIdent)
-rem <- remedy(fit, method = "auto")
+# 3. Remedios automáticos ante heterocedasticidad (Box-Cox / varIdent)
+rem <- remedy(fit_lmm, method = "auto")
 print(rem)
 
-# 5. Eficiencia Relativa del Bloqueo (Cochran & Cox)
-eff <- calc_design_efficiency(fit)
+# 4. Eficiencia Relativa del Bloqueo (Cochran & Cox / Kempthorne)
+eff <- calc_design_efficiency(fit_lmm)
 print(eff)
 
-# 6. Ranking Biológico y Tamaños de Efecto (Cohen's d)
-rnk <- agri_ranking(fit, trt = "genotype", control = "G1")
+# 5. Ranking Biológico y Tamaños de Efecto (Cohen's d vs Control G1)
+rnk <- agri_ranking(fit_lmm, trt = "genotype", control = "G1")
 print(rnk)
+```
 
-# 7. Gráfico listo para publicación (Estilo Nature / Crop Science)
-p <- plot_publication(fit, type = "bar", palette = "forest")
-# ggplot2::ggsave("figura_rendimiento.pdf", p, width = 8, height = 5)
+---
 
-# 8. Informe Científico Completo en Markdown
-reporte <- experiment_report(fit, output_file = "informe_trigo_calor.md")
-print(reporte)
+### 4. Figuras Listas para Publicación (Estilo *Nature / Crop Science*)
+
+```r
+# Generar figura de barras con letras de significancia y paleta académica
+p <- plot_publication(
+  fit_lmm,
+  type = "bar",
+  error_bar = "se",
+  palette = "forest",
+  title = "Durum Wheat Grain Yield under Heat Stress",
+  ylab = "Grain Yield (g / plant ± SE)"
+)
+print(p)
+# ggplot2::ggsave("figura_trigo_publicacion.pdf", p, width = 8, height = 5)
+```
+
+<p align="center">
+  <img src="man/figures/figure_publication_trigo.png" alt="Figura Científica agriDesignR" width="70%" style="border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);">
+</p>
+
+---
+
+### 5. Informe Científico Automatizado en Markdown
+
+```r
+# Genera un reporte doctoral completo con metodología, supuestos y tablas
+informe <- experiment_report(fit_lmm, output_file = "informe_cientifico_trigo.md")
+print(informe)
+```
+
+---
+
+### 6. Aplicación Web Interactiva (`launch_app()`)
+
+Para investigadores o estudiantes que prefieran una interfaz visual:
+
+```r
+library(agriDesignR)
+launch_app()
 ```
 
 ---
@@ -184,8 +247,8 @@ print(reporte)
 ---
 
 ## 👨‍💻 Autor & Contacto
+
 * **Autor**: **Paul Lopez** (Estudiante del Doctorado en Biotecnología Vegetal | Profesor Universitario de Aplicaciones Estadísticas (Pregrado))
 * **Afiliación**: Pontificia Universidad Católica de Chile
 * **GitHub**: [@PALP31](https://github.com/PALP31)
 * **Licencia**: MIT License (2026)
-
