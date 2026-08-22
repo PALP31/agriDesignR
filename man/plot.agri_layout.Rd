@@ -2,7 +2,7 @@
 % Please edit documentation in R/generate_layout.R
 \name{plot.agri_layout}
 \alias{plot.agri_layout}
-\title{Plot Method for agri_layout (2D Spatial Greenhouse / Field Map)}
+\title{Plot Method for agri_layout (2D Spatial Greenhouse Bench & Field Croquis)}
 \usage{
 \method{plot}{agri_layout}(x, ...)
 }
@@ -12,5 +12,5 @@
 \item{...}{Additional arguments.}
 }
 \description{
-Plot Method for agri_layout (2D Spatial Greenhouse / Field Map)
+Plot Method for agri_layout (2D Spatial Greenhouse Bench & Field Croquis)
 }

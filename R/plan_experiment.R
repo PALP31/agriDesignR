@@ -1,55 +1,65 @@
-#' Pre-Experimental Design Assistant & Topology Recommender (A Priori Planning)
+#' Pre-Experimental Design Decision Engine & Protocol Assistant (A Priori Planning)
 #'
-#' Guides researchers before conducting an experiment in a greenhouse, field, or growth chamber.
-#' Evaluates physical environmental gradients, application constraints, and factor hierarchy
-#' for single-factor, 2-way factorial (A x B), and 3-way factorial (A x B x C) trials,
-#' recommending the optimal experimental design (CRD, RCBD, Split-Plot, Split-Split-Plot, Latin Square, or Row-Column).
+#' Provides rigorous, academic decision criteria to select the correct experimental design
+#' (DCA/CRD, DBCA/RCBD, Factorial DCA/DBCA, Split-Plot, Split-Split-Plot, Latin Square, or Repeated Measures).
+#' Prevents common agronomic mistakes such as confusing multi-factor designs with Split-Plot,
+#' pseudoreplication, or unneeded blocking.
 #'
 #' @param setting Environmental setting: `"greenhouse"` (invernadero), `"field"` (campo),
 #'   `"growth_chamber"` (cámara de cultivo / fitotrón), or `"laboratory"` (laboratorio / placas in vitro).
-#' @param treatments Named list of treatment factor names and their levels
-#'   (e.g., `list(nitrogen = c("N0", "N50"), genotype = paste0("G", 1:4))` for 2-way, or
-#'   `list(temp = c("22C", "36C"), irrigation = c("WW", "Drought"), genotype = paste0("G", 1:5))` for 3-way).
-#' @param whole_plot_factor Optional character string specifying a factor with physical application constraints
-#'   (e.g., `"temperature"`, `"irrigation"`, `"tillage"` that must be applied to entire greenhouse tables or field strips).
+#' @param treatments Named list of treatment factor names and their levels.
+#' @param whole_plot_factor Optional character string specifying a factor with HARD physical application constraints
+#'   (e.g., `"temperature"`, `"irrigation"`, `"tillage"` that MUST be applied to whole tables/chambers/strips).
+#'   IMPORTANT: Only specify if a factor cannot be randomized pot-by-pot!
 #' @param sub_plot_factor Optional character string for factors randomized within whole plots.
-#' @param sub_sub_plot_factor Optional character string for 3-way split-split-plot trials (e.g., `"genotype"` in individual pots).
-#' @param spatial_gradients Character string specifying known environmental gradients:
-#'   `"none"` (completely homogeneous),
-#'   `"unidirectional"` (1 gradient: e.g. distance from cooling pads/heaters in greenhouse, slope in field),
-#'   `"bidirectional"` (2 orthogonal gradients: e.g. light across rows + ventilation along columns),
-#'   `"table_to_table"` (discrete greenhouse benches / tables).
+#' @param sub_sub_plot_factor Optional character string for 3-way split-split-plot trials.
+#' @param spatial_gradients Character string specifying environmental heterogeneity:
+#'   `"none"` (completely homogeneous: growth chamber, uniform petri dishes),
+#'   `"unidirectional"` (1 gradient: distance from evaporative cooling pads, heaters, light slope),
+#'   `"table_to_table"` (discrete greenhouse benches / tables with microclimate differences),
+#'   `"bidirectional"` (2 orthogonal gradients: rows along light + columns along ventilation).
+#' @param longitudinal_time Logical, whether the same plants/pots are measured repeatedly over time (default = `FALSE`).
 #' @param target_cv Expected coefficient of variation (CV\%) based on previous trials (default = 10\%).
 #' @param desired_power Target statistical power (default = 0.80).
 #'
 #' @return An S3 object of class `"agri_plan_recommendation"` containing:
 #' \describe{
-#'   \item{recommended_design}{Name of the optimal experimental design.}
-#'   \item{n_factors}{Number of treatment factors (1, 2, or 3).}
-#'   \item{total_combinations}{Total number of factorial treatment combinations.}
-#'   \item{rationale}{Detailed physical and agronomic justification for the recommendation.}
-#'   \item{blocking_strategy}{Practical advice on how to orient blocks or whole plots.}
-#'   \item{min_replications}{Recommended minimum number of replications per treatment.}
-#'   \item{total_experimental_units}{Total number of pots/plots required.}
-#'   \item{model_formula_preview}{Expected mixed or linear model formula for post-harvest analysis.}
-#'   \item{pitfalls_to_avoid}{Common experimental mistakes in this specific setting.}
+#'   \item{recommended_design}{Canonical name of the optimal experimental design.}
+#'   \item{analysis_paradigm}{Recommended statistical framework: Classical ANOVA (lm/aov) vs. Linear Mixed Model (lme4).}
+#'   \item{decision_criteria}{Rigorous justification explaining why this design was selected and why alternatives were rejected.}
+#'   \item{blocking_strategy}{Practical instructions on how to set up blocks, benches, and pot allocations.}
+#'   \item{min_replications}{Recommended minimum number of replications to ensure Error df >= 12.}
+#'   \item{total_experimental_units}{Total number of pots / plots required.}
+#'   \item{model_formula_preview}{Exact R formulas for both Classical ANOVA and Mixed Models.}
+#'   \item{critical_warnings}{Crucial warnings to avoid pseudoreplication, confounding, or misclassification.}
 #' }
 #'
 #' @examples
-#' # Planning a 3-way factorial trial (Temperature x Irrigation x Genotype) in greenhouse
-#' plan_3way <- plan_experiment(
+#' # Scenario 1: Homogeneous chamber -> DCA (Completely Randomized)
+#' plan_crd <- plan_experiment(
+#'   setting = "growth_chamber",
+#'   treatments = list(fertilizer = c("N0", "N50", "N100", "N150")),
+#'   spatial_gradients = "none"
+#' )
+#' print(plan_crd)
+#'
+#' # Scenario 2: Greenhouse benches -> DBCA (Randomized Complete Block)
+#' plan_rcbd <- plan_experiment(
 #'   setting = "greenhouse",
-#'   treatments = list(
-#'     temp = c("22C", "36C"),
-#'     irrigation = c("Well_Watered", "Drought"),
-#'     genotype = paste0("G", 1:4)
-#'   ),
-#'   whole_plot_factor = "temp",
-#'   sub_plot_factor = "irrigation",
-#'   sub_sub_plot_factor = "genotype",
+#'   treatments = list(genotype = paste0("G", 1:5)),
 #'   spatial_gradients = "table_to_table"
 #' )
-#' print(plan_3way)
+#' print(plan_rcbd)
+#'
+#' # Scenario 3: Real physical restriction -> Split-Plot
+#' plan_sp <- plan_experiment(
+#'   setting = "greenhouse",
+#'   treatments = list(temp = c("22C", "36C"), genotype = paste0("G", 1:5)),
+#'   whole_plot_factor = "temp",
+#'   sub_plot_factor = "genotype",
+#'   spatial_gradients = "table_to_table"
+#' )
+#' print(plan_sp)
 #'
 #' @export
 plan_experiment <- function(setting = c("greenhouse", "field", "growth_chamber", "laboratory"),
@@ -58,6 +68,7 @@ plan_experiment <- function(setting = c("greenhouse", "field", "growth_chamber",
                             sub_plot_factor = NULL,
                             sub_sub_plot_factor = NULL,
                             spatial_gradients = c("none", "unidirectional", "bidirectional", "table_to_table"),
+                            longitudinal_time = FALSE,
                             target_cv = 10,
                             desired_power = 0.80) {
   
@@ -68,18 +79,22 @@ plan_experiment <- function(setting = c("greenhouse", "field", "growth_chamber",
   t_levels <- sapply(treatments, length)
   t_count <- if (n_factors > 0) prod(t_levels) else 4
   if (t_count < 2) t_count <- 4
+  trt_names <- names(treatments)
   
+  # --- 1. Rigorous Decision Tree & Classification ---
   has_split_split <- !is.null(whole_plot_factor) && !is.null(sub_plot_factor) && !is.null(sub_sub_plot_factor)
   has_split <- !is.null(whole_plot_factor) && !is.null(sub_plot_factor) && !has_split_split
   
   rec_design <- ""
-  rationale_text <- ""
+  paradigm <- ""
+  criteria_text <- ""
   blocking_advice <- ""
-  pitfalls <- character(0)
-  expected_formula <- ""
+  warnings_vec <- character(0)
+  formula_aov_text <- ""
+  formula_lmm_text <- ""
   
-  trt_names <- names(treatments)
-  formula_fixed_part <- if (n_factors == 3) {
+  # Fixed part of formula
+  formula_fixed <- if (n_factors == 3) {
     paste0(trt_names[1], " * ", trt_names[2], " * ", trt_names[3])
   } else if (n_factors == 2) {
     paste0(trt_names[1], " * ", trt_names[2])
@@ -89,69 +104,111 @@ plan_experiment <- function(setting = c("greenhouse", "field", "growth_chamber",
     "treatment"
   }
   
-  if (has_split_split) {
+  if (longitudinal_time) {
+    rec_design <- "Repeated Measures Design (Medidas Repetidas en el Tiempo)"
+    paradigm <- "Linear Mixed-Effects Model (LMM) with Subject Random Intercepts or Autoregressive Correlation AR(1)"
+    criteria_text <- "The same experimental units (plants/pots) are evaluated across multiple successive time points. Observations on the same plant are correlated (non-independent), violating standard ANOVA sphericity."
+    blocking_advice <- "Assign treatments to independent pots at baseline. Track each pot with a unique 'Pot_ID' across all sampling dates."
+    formula_aov_text <- paste0("aov(response ~ ", formula_fixed, " * time + Error(Pot_ID/time))")
+    formula_lmm_text <- paste0("response ~ ", formula_fixed, " * time + (1 | Pot_ID)  [or nlme::lme with corAR1()]")
+    warnings_vec <- c(
+      warnings_vec,
+      "Do NOT run a simple 2-way ANOVA treating 'time' as an independent factor! Doing so ignores within-subject autocorrelation and inflates Type I errors."
+    )
+    
+  } else if (has_split_split) {
     rec_design <- "Split-Split-Plot Design (Parcelas Sub-Subdivididas, 3 Factores)"
-    rationale_text <- paste0(
-      "3-Way Factorial with nested physical constraints: '", whole_plot_factor, "' requires large whole plots (greenhouse chambers/tables), '",
-      sub_plot_factor, "' is allocated to sub-plots within tables, and '", sub_sub_plot_factor, "' is randomized at the pot level (sub-sub-plots)."
+    paradigm <- "Hierarchical Mixed Model (lme4) or Multi-Error ANOVA (aov)"
+    criteria_text <- paste0(
+      "Selected because there are TWO nested levels of physical randomization restrictions. Factor '",
+      whole_plot_factor, "' is applied to entire greenhouse chambers/tables (Whole Plots), factor '",
+      sub_plot_factor, "' to sub-sections (Sub-Plots), and factor '",
+      sub_sub_plot_factor, "' to individual pots (Sub-Sub-Plots)."
     )
     blocking_advice <- "Each chamber or independent table group acts as a Block. Whole plots contain all levels of the main factor, sub-plots contain irrigation/tillage, and individual pots hold genotypes."
-    pitfalls <- c(
-      pitfalls,
-      "Do NOT analyze as a standard 3-way factorial CRD/RCBD! Doing so ignores the three distinct error terms (Error A, Error B, Error C) and severely distorts p-values.",
-      "Ensure at least 3-4 blocks to have sufficient residual degrees of freedom for testing Error A."
+    formula_aov_text <- paste0("aov(response ~ block + ", whole_plot_factor, " * ", sub_plot_factor, " * ", sub_sub_plot_factor, " + Error(block/", whole_plot_factor, "/", sub_plot_factor, "))")
+    formula_lmm_text <- paste0("response ~ ", whole_plot_factor, " * ", sub_plot_factor, " * ", sub_sub_plot_factor, " + (1 | block) + (1 | block:", whole_plot_factor, ") + (1 | block:", whole_plot_factor, ":", sub_plot_factor, ")")
+    warnings_vec <- c(
+      warnings_vec,
+      "Split-Split-Plot has THREE distinct error variances (Error A, Error B, Error C). Standard ANOVA fails if errors are pooled."
     )
-    expected_formula <- paste0("response ~ ", whole_plot_factor, " * ", sub_plot_factor, " * ", sub_sub_plot_factor, " + (1 | block) + (1 | block:", whole_plot_factor, ") + (1 | block:", whole_plot_factor, ":", sub_plot_factor, ")")
     
   } else if (has_split) {
-    rec_design <- paste0("Split-Plot Design (Parcelas Divididas, ", if (n_factors >= 2) "2 Factores" else "", ")")
-    rationale_text <- paste0(
-      "Factor '", whole_plot_factor, "' has hard physical application constraints (e.g. chamber/table-level heating or irrigation) ",
-      "and cannot be randomized independently pot-by-pot. It must be assigned to whole plots (tables/benches), while '",
-      sub_plot_factor, "' is randomized as sub-plots within each whole plot."
+    rec_design <- "Split-Plot Design (Parcelas Divididas, 2 Factores)"
+    paradigm <- "Mixed-Effects Model (lme4 with Kenward-Roger) or Split-Plot ANOVA (aov Error term)"
+    criteria_text <- paste0(
+      "Selected strictly due to a HARD PHYSICAL CONSTRAINT in randomization. Factor '",
+      whole_plot_factor, "' cannot be randomized independently pot-by-pot (e.g. chamber/table heating, macro-tunnel, flood irrigation). ",
+      "It is applied to whole plots (Error A), while '", sub_plot_factor, "' is randomized as sub-plots within whole plots (Error B)."
     )
-    blocking_advice <- "Each greenhouse table or chamber should act as a Block containing all levels of the whole-plot factor."
-    pitfalls <- c(
-      pitfalls,
-      "Do NOT analyze this layout as a 2-way factorial CRD/DCA! Doing so inflates degrees of freedom for whole plots and generates false-positive significance.",
-      "Ensure at least 4 blocks (df Error A >= 3) to maintain statistical power for testing the whole-plot factor."
+    blocking_advice <- "Each greenhouse table or chamber group acts as a Block containing both whole-plot levels. Individual pots inside act as sub-plots."
+    formula_aov_text <- paste0("aov(response ~ block + ", whole_plot_factor, " * ", sub_plot_factor, " + Error(block/", whole_plot_factor, "))")
+    formula_lmm_text <- paste0("response ~ ", formula_fixed, " + (1 | block) + (1 | block:", whole_plot_factor, ")")
+    warnings_vec <- c(
+      warnings_vec,
+      "RIGOROUS RULE: Do NOT use Split-Plot merely because you have 2 factors! If both factors can be randomized independently pot-by-pot, you MUST use a standard Factorial DBCA (RCBD), which is statistically more powerful for the main factor.",
+      "Ensure at least 4 blocks so that Error A degrees of freedom (b - 1)(a - 1) >= 3."
     )
-    expected_formula <- paste0("response ~ ", formula_fixed_part, " + (1 | block) + (1 | block:", whole_plot_factor, ")")
     
   } else if (spatial_gradients == "bidirectional") {
-    rec_design <- paste0("Latin Square or Row-Column Design (", if (n_factors >= 2) paste0(n_factors, "-Way Factorial") else "Single Factor", ")")
-    rationale_text <- "Two orthogonal spatial gradients exist (e.g. rows along light gradient + columns along ventilation airflow). A Row-Column design isolates variance in both directions."
-    blocking_advice <- "Assign pots into a grid with equal rows and columns to filter out two-dimensional noise."
-    pitfalls <- c(
-      pitfalls,
-      "Latin Square requires number of treatment combinations = number of rows = number of columns."
+    rec_design <- "Latin Square Design (Cuadro Latino) or Row-Column Design"
+    paradigm <- "Classical ANOVA (lm) or Mixed Model (lme4 with row/column intercepts)"
+    criteria_text <- "Selected because two orthogonal environmental gradients exist simultaneously (e.g. Rows along light intensity gradient + Columns along ventilation/cooling airflow). It eliminates two sources of nuisance variance."
+    blocking_advice <- "Arrange experimental units in a square grid where number of rows = number of columns = number of treatments."
+    formula_aov_text <- paste0("lm(response ~ row + col + ", formula_fixed, ")")
+    formula_lmm_text <- paste0("response ~ ", formula_fixed, " + (1 | row) + (1 | col)")
+    warnings_vec <- c(
+      warnings_vec,
+      "Latin Square requires number of treatments = number of rows = number of columns (typically 4x4 to 8x8). If treatments > 8, use Row-Column alpha-designs."
     )
-    expected_formula <- paste0("response ~ ", formula_fixed_part, " + (1 | row) + (1 | col)")
     
   } else if (spatial_gradients %in% c("unidirectional", "table_to_table") || setting %in% c("field", "greenhouse")) {
-    rec_design <- paste0("Randomized Complete Block Design (RCBD / DBCA, ", if (n_factors >= 2) paste0(n_factors, "-Way Factorial") else "Single Factor", ")")
-    rationale_text <- if (spatial_gradients == "table_to_table") {
-      paste0("Greenhouse tables or benches inherently differ in microclimate. In this ", n_factors, "-way factorial, each table acts as a complete block containing all ", t_count, " factorial combinations.")
+    rec_design <- if (n_factors >= 2) {
+      paste0("Factorial Randomized Complete Block Design (DBCA / RCBD Factorial, ", n_factors, " Factores)")
     } else {
-      paste0("A unidirectional environmental gradient exists. Orienting blocks perpendicular to the gradient controls spatial noise across all ", t_count, " factorial combinations.")
+      "Randomized Complete Block Design (DBCA / RCBD, 1 Factor)"
     }
-    blocking_advice <- paste0("Place 1 full set of all ", t_count, " factorial combinations within each block/table. Never place one treatment level on Table 1 and another on Table 2.")
-    pitfalls <- c(
-      pitfalls,
-      "Avoid pseudo-replication: multiple plants inside the same pot are subsamples, not true independent replicates.",
-      "Always randomize pot positions within each table/block to prevent micro-spot biases."
+    paradigm <- "Classical 2-Way ANOVA (lm / aov) or Linear Mixed Model (lme4)"
+    criteria_text <- if (spatial_gradients == "table_to_table") {
+      paste0(
+        "Selected because discrete greenhouse tables/benches introduce microclimatic heterogeneity. ",
+        "Each table acts as a complete Block. ALL ", t_count, " treatment combinations are randomized COMPLETELY and independently within EACH table."
+      )
+    } else {
+      paste0(
+        "Selected because a 1-directional environmental gradient is present (slope, light, distance from fans). ",
+        "Blocks are oriented perpendicular to the gradient to isolate spatial noise."
+      )
+    }
+    blocking_advice <- paste0(
+      "Place 1 full replication of all ", t_count, " treatment combinations inside each block/table. ",
+      "Never place all replicates of Treatment A on Table 1 and Treatment B on Table 2 (total confounding)."
     )
-    expected_formula <- paste0("response ~ ", formula_fixed_part, " + (1 | block)")
+    formula_aov_text <- paste0("lm(response ~ block + ", formula_fixed, ")")
+    formula_lmm_text <- paste0("response ~ ", formula_fixed, " + (1 | block)")
+    warnings_vec <- c(
+      warnings_vec,
+      "Why DBCA over Split-Plot? Because both factors CAN be randomized independently inside each table. This yields a single, smaller error term (MSE) without sacrificing power.",
+      "Avoid pseudoreplication: multiple measurements on the same plant/pot are subsamples, not true independent replicates."
+    )
     
   } else {
-    rec_design <- paste0("Completely Randomized Design (CRD / DCA, ", if (n_factors >= 2) paste0(n_factors, "-Way Factorial") else "Single Factor", ")")
-    rationale_text <- paste0("Experimental environment is highly homogeneous (e.g. fully controlled growth chamber, in vitro). All ", t_count, " factorial combinations are allocated completely at random.")
-    blocking_advice <- "No blocking required. Ensure full randomization of pot / dish placement across the chamber."
-    pitfalls <- c(
-      pitfalls,
-      "Rotate pots periodically (e.g. weekly) inside the chamber to average out any unmeasured light/fan micro-gradients."
+    # CRD / DCA
+    rec_design <- if (n_factors >= 2) {
+      paste0("Completely Randomized Factorial Design (DCA / CRD Factorial, ", n_factors, " Factores)")
+    } else {
+      "Completely Randomized Design (DCA / CRD, 1 Factor)"
+    }
+    paradigm <- "Classical 1-Way / Multi-Way ANOVA (lm / aov)"
+    criteria_text <- "Selected because the experimental environment is completely homogeneous (e.g. fully controlled growth chamber, in vitro petri dishes, uniform growth medium). No blocking is required; all experimental units are allocated completely at random."
+    blocking_advice <- "No blocking required. All experimental units (pots/dishes) have equal probability of receiving any treatment."
+    formula_aov_text <- paste0("lm(response ~ ", formula_fixed, ")")
+    formula_lmm_text <- paste0("response ~ ", formula_fixed, "  (LMM not needed; classical ANOVA is optimal)")
+    warnings_vec <- c(
+      warnings_vec,
+      "Why DCA over DBCA? If the room is homogeneous, creating arbitrary blocks consumes degrees of freedom from the residual error, REDUCING statistical power.",
+      "Rotate pot positions periodically (e.g. weekly) inside the chamber to average out minor edge micro-gradients."
     )
-    expected_formula <- paste0("response ~ ", formula_fixed_part)
   }
   
   # Minimum replication calculations
@@ -159,7 +216,7 @@ plan_experiment <- function(setting = c("greenhouse", "field", "growth_chamber",
     3
   } else if (has_split) {
     4
-  } else if (grepl("Block", rec_design)) {
+  } else if (grepl("Block|Latin", rec_design)) {
     max(3, ceiling(1 + 12 / max(1, (t_count - 1))))
   } else {
     max(3, ceiling(1 + 12 / t_count))
@@ -173,12 +230,15 @@ plan_experiment <- function(setting = c("greenhouse", "field", "growth_chamber",
       total_combinations = t_count,
       spatial_gradients = spatial_gradients,
       recommended_design = rec_design,
-      rationale = rationale_text,
+      analysis_paradigm = paradigm,
+      decision_criteria = criteria_text,
       blocking_strategy = blocking_advice,
       min_replications = min_reps_df,
       total_experimental_units = min_reps_df * t_count,
-      model_formula_preview = expected_formula,
-      pitfalls_to_avoid = pitfalls
+      formula_classical_anova = formula_aov_text,
+      formula_mixed_model = formula_lmm_text,
+      model_formula_preview = formula_lmm_text,
+      critical_warnings = warnings_vec
     ),
     class = c("agri_plan_recommendation", "list")
   )
@@ -189,28 +249,30 @@ plan_experiment <- function(setting = c("greenhouse", "field", "growth_chamber",
 #' @param ... Additional arguments.
 #' @export
 print.agri_plan_recommendation <- function(x, ...) {
-  cat(.header_box("agriDesignR: Pre-Experimental Planning & Design Wizard"))
+  cat(.header_box("agriDesignR: Experimental Design Decision Engine"))
   
   cat(paste0("  Target Setting   : ", toupper(x$setting), "\n"))
-  cat(paste0("  Factor Structure : ", x$n_factors, "-Way Factorial (", x$total_combinations, " treatment combinations: ", paste(x$treatment_factors, collapse = " x "), ")\n"))
-  cat(paste0("  Spatial Gradients: ", x$spatial_gradients, "\n"))
+  cat(paste0("  Factor Structure : ", x$n_factors, "-Way Factorial (", x$total_combinations, " combinations: ", paste(x$treatment_factors, collapse = " x "), ")\n"))
+  cat(paste0("  Spatial Gradient : ", x$spatial_gradients, "\n"))
   cat(paste0("  RECOMMENDED PLAN : ", x$recommended_design, "\n\n"))
   
-  cat(.section_box("1. Agronomic & Statistical Rationale"))
-  cat(paste0("  ", x$rationale, "\n\n"))
+  cat(.section_box("1. Rigorous Decision Rationale (Why this design?)"))
+  cat(paste0("  ", x$decision_criteria, "\n\n"))
   
-  cat(.section_box("2. Practical Layout & Blocking Strategy"))
+  cat(.section_box("2. Statistical Modeling Strategy (Classical ANOVA vs. Mixed Models)"))
+  cat(paste0("  • Recommended Paradigm: ", x$analysis_paradigm, "\n"))
+  cat(paste0("  • Classical ANOVA Form: ", x$formula_classical_anova, "\n"))
+  cat(paste0("  • Mixed Model Form (LMM): ", x$formula_mixed_model, "\n\n"))
+  
+  cat(.section_box("3. Practical Layout & Replication Protocol"))
   cat(paste0("  • ", x$blocking_strategy, "\n"))
-  cat(paste0("  • Recommended Replications (b/r) : >= ", x$min_replications, " replicates (ensuring Error df >= 12)\n"))
-  cat(paste0("  • Total Experimental Units (Pots): ", x$total_experimental_units, " units\n\n"))
+  cat(paste0("  • Minimum Replications (b/r) : >= ", x$min_replications, " replicates (ensuring Error df >= 12)\n"))
+  cat(paste0("  • Total Experimental Units   : ", x$total_experimental_units, " pots / plots\n\n"))
   
-  cat(.section_box("3. Model Formula Preview (Post-Harvest Analysis)"))
-  cat(paste0("  Formula: ", x$model_formula_preview, "\n\n"))
-  
-  if (length(x$pitfalls_to_avoid) > 0) {
-    cat(.section_box("⚠ Pitfalls & Common Mistakes to Avoid"))
-    for (p in x$pitfalls_to_avoid) {
-      cat(paste0("  [!] ", p, "\n"))
+  if (length(x$critical_warnings) > 0) {
+    cat(.section_box("⚠ Methodological Warnings & Common Pitfalls"))
+    for (w in x$critical_warnings) {
+      cat(paste0("  [!] ", w, "\n"))
     }
   }
   

@@ -13,9 +13,9 @@ generate_layout(
 )
 }
 \arguments{
-\item{design}{Design type: `"RCBD"` (Randomized Complete Block Design),
-`"CRD"` (Completely Randomized Design),
-`"Split-Plot"` (Parcelas Divididas, 2 factors), or
+\item{design}{Design type: `"RCBD"` (DBCA / Bloques Completos al Azar),
+`"CRD"` (DCA / Completamente al Azar),
+`"Split-Plot"` (Parcelas Divididas, 2 factors with physical restriction), or
 `"Split-Split-Plot"` (Parcelas Sub-Subdivididas, 3 factors).}
 
 \item{treatments}{Named list of treatment factor names and their levels.
@@ -40,22 +40,19 @@ An S3 object of class `"agri_layout"` containing:
 }
 \description{
 Generates fully randomized field or greenhouse layouts for single-factor, 2-way, and 3-way
-factorials across CRD, RCBD, Split-Plot, and Split-Split-Plot designs,
+factorials across CRD (DCA), RCBD (DBCA), Split-Plot, and Split-Split-Plot designs,
 providing unique plot IDs, randomized spatial coordinates (Row, Col, Table/Block),
-exportable data-collection CSV sheets, and visual 2D bench croquis.
+exportable data-collection CSV sheets, and publication-grade 2D bench croquis.
 }
 \examples{
-# Generate greenhouse 3-way factorial layout (Temp x Irrigation x Genotype)
-lay_3way <- generate_layout(
+# Generate greenhouse DBCA layout for 5 genotyes across 4 tables/blocks
+lay_rcbd <- generate_layout(
   design = "RCBD",
-  treatments = list(
-    temp = c("22C", "36C"),
-    irrigation = c("WW", "Drought"),
-    genotype = paste0("G", 1:4)
-  ),
-  replications = 3,
+  treatments = list(genotype = paste0("G", 1:5)),
+  replications = 4,
   seed = 42
 )
-print(lay_3way)
+print(lay_rcbd)
+# plot(lay_rcbd)
 
 }

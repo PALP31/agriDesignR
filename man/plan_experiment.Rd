@@ -2,7 +2,7 @@
 % Please edit documentation in R/plan_experiment.R
 \name{plan_experiment}
 \alias{plan_experiment}
-\title{Pre-Experimental Design Assistant & Topology Recommender (A Priori Planning)}
+\title{Pre-Experimental Design Decision Engine & Protocol Assistant (A Priori Planning)}
 \usage{
 plan_experiment(
   setting = c("greenhouse", "field", "growth_chamber", "laboratory"),
@@ -11,6 +11,7 @@ plan_experiment(
   sub_plot_factor = NULL,
   sub_sub_plot_factor = NULL,
   spatial_gradients = c("none", "unidirectional", "bidirectional", "table_to_table"),
+  longitudinal_time = FALSE,
   target_cv = 10,
   desired_power = 0.8
 )
@@ -19,22 +20,23 @@ plan_experiment(
 \item{setting}{Environmental setting: `"greenhouse"` (invernadero), `"field"` (campo),
 `"growth_chamber"` (cámara de cultivo / fitotrón), or `"laboratory"` (laboratorio / placas in vitro).}
 
-\item{treatments}{Named list of treatment factor names and their levels
-(e.g., `list(nitrogen = c("N0", "N50"), genotype = paste0("G", 1:4))` for 2-way, or
-`list(temp = c("22C", "36C"), irrigation = c("WW", "Drought"), genotype = paste0("G", 1:5))` for 3-way).}
+\item{treatments}{Named list of treatment factor names and their levels.}
 
-\item{whole_plot_factor}{Optional character string specifying a factor with physical application constraints
-(e.g., `"temperature"`, `"irrigation"`, `"tillage"` that must be applied to entire greenhouse tables or field strips).}
+\item{whole_plot_factor}{Optional character string specifying a factor with HARD physical application constraints
+(e.g., `"temperature"`, `"irrigation"`, `"tillage"` that MUST be applied to whole tables/chambers/strips).
+IMPORTANT: Only specify if a factor cannot be randomized pot-by-pot!}
 
 \item{sub_plot_factor}{Optional character string for factors randomized within whole plots.}
 
-\item{sub_sub_plot_factor}{Optional character string for 3-way split-split-plot trials (e.g., `"genotype"` in individual pots).}
+\item{sub_sub_plot_factor}{Optional character string for 3-way split-split-plot trials.}
 
-\item{spatial_gradients}{Character string specifying known environmental gradients:
-`"none"` (completely homogeneous),
-`"unidirectional"` (1 gradient: e.g. distance from cooling pads/heaters in greenhouse, slope in field),
-`"bidirectional"` (2 orthogonal gradients: e.g. light across rows + ventilation along columns),
-`"table_to_table"` (discrete greenhouse benches / tables).}
+\item{spatial_gradients}{Character string specifying environmental heterogeneity:
+`"none"` (completely homogeneous: growth chamber, uniform petri dishes),
+`"unidirectional"` (1 gradient: distance from evaporative cooling pads, heaters, light slope),
+`"table_to_table"` (discrete greenhouse benches / tables with microclimate differences),
+`"bidirectional"` (2 orthogonal gradients: rows along light + columns along ventilation).}
+
+\item{longitudinal_time}{Logical, whether the same plants/pots are measured repeatedly over time (default = `FALSE`).}
 
 \item{target_cv}{Expected coefficient of variation (CV\%) based on previous trials (default = 10\%).}
 
@@ -43,37 +45,47 @@ plan_experiment(
 \value{
 An S3 object of class `"agri_plan_recommendation"` containing:
 \describe{
-  \item{recommended_design}{Name of the optimal experimental design.}
-  \item{n_factors}{Number of treatment factors (1, 2, or 3).}
-  \item{total_combinations}{Total number of factorial treatment combinations.}
-  \item{rationale}{Detailed physical and agronomic justification for the recommendation.}
-  \item{blocking_strategy}{Practical advice on how to orient blocks or whole plots.}
-  \item{min_replications}{Recommended minimum number of replications per treatment.}
-  \item{total_experimental_units}{Total number of pots/plots required.}
-  \item{model_formula_preview}{Expected mixed or linear model formula for post-harvest analysis.}
-  \item{pitfalls_to_avoid}{Common experimental mistakes in this specific setting.}
+  \item{recommended_design}{Canonical name of the optimal experimental design.}
+  \item{analysis_paradigm}{Recommended statistical framework: Classical ANOVA (lm/aov) vs. Linear Mixed Model (lme4).}
+  \item{decision_criteria}{Rigorous justification explaining why this design was selected and why alternatives were rejected.}
+  \item{blocking_strategy}{Practical instructions on how to set up blocks, benches, and pot allocations.}
+  \item{min_replications}{Recommended minimum number of replications to ensure Error df >= 12.}
+  \item{total_experimental_units}{Total number of pots / plots required.}
+  \item{model_formula_preview}{Exact R formulas for both Classical ANOVA and Mixed Models.}
+  \item{critical_warnings}{Crucial warnings to avoid pseudoreplication, confounding, or misclassification.}
 }
 }
 \description{
-Guides researchers before conducting an experiment in a greenhouse, field, or growth chamber.
-Evaluates physical environmental gradients, application constraints, and factor hierarchy
-for single-factor, 2-way factorial (A x B), and 3-way factorial (A x B x C) trials,
-recommending the optimal experimental design (CRD, RCBD, Split-Plot, Split-Split-Plot, Latin Square, or Row-Column).
+Provides rigorous, academic decision criteria to select the correct experimental design
+(DCA/CRD, DBCA/RCBD, Factorial DCA/DBCA, Split-Plot, Split-Split-Plot, Latin Square, or Repeated Measures).
+Prevents common agronomic mistakes such as confusing multi-factor designs with Split-Plot,
+pseudoreplication, or unneeded blocking.
 }
 \examples{
-# Planning a 3-way factorial trial (Temperature x Irrigation x Genotype) in greenhouse
-plan_3way <- plan_experiment(
+# Scenario 1: Homogeneous chamber -> DCA (Completely Randomized)
+plan_crd <- plan_experiment(
+  setting = "growth_chamber",
+  treatments = list(fertilizer = c("N0", "N50", "N100", "N150")),
+  spatial_gradients = "none"
+)
+print(plan_crd)
+
+# Scenario 2: Greenhouse benches -> DBCA (Randomized Complete Block)
+plan_rcbd <- plan_experiment(
   setting = "greenhouse",
-  treatments = list(
-    temp = c("22C", "36C"),
-    irrigation = c("Well_Watered", "Drought"),
-    genotype = paste0("G", 1:4)
-  ),
-  whole_plot_factor = "temp",
-  sub_plot_factor = "irrigation",
-  sub_sub_plot_factor = "genotype",
+  treatments = list(genotype = paste0("G", 1:5)),
   spatial_gradients = "table_to_table"
 )
-print(plan_3way)
+print(plan_rcbd)
+
+# Scenario 3: Real physical restriction -> Split-Plot
+plan_sp <- plan_experiment(
+  setting = "greenhouse",
+  treatments = list(temp = c("22C", "36C"), genotype = paste0("G", 1:5)),
+  whole_plot_factor = "temp",
+  sub_plot_factor = "genotype",
+  spatial_gradients = "table_to_table"
+)
+print(plan_sp)
 
 }

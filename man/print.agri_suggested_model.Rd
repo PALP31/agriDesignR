@@ -12,5 +12,5 @@
 \item{...}{Additional arguments (not used).}
 }
 \description{
-Formats and prints the model suggestion and ready-to-run R syntax.
+Formats and prints the model suggestion, contrasting Classical ANOVA vs. Mixed Models.
 }

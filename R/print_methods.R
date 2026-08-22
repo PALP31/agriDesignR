@@ -89,7 +89,7 @@ print.agri_design_check <- function(x, ...) {
 
 #' Print Method for Suggested Model
 #'
-#' Formats and prints the model suggestion and ready-to-run R syntax.
+#' Formats and prints the model suggestion, contrasting Classical ANOVA vs. Mixed Models.
 #'
 #' @param x An object of class `"agri_suggested_model"`.
 #' @param ... Additional arguments (not used).
@@ -98,17 +98,22 @@ print.agri_suggested_model <- function(x, ...) {
   cat(.header_box("agriDesignR: Model Recommendation & Syntax Engine"))
   
   cat(paste0("  Target Design   : ", x$design_type, "\n"))
-  cat(paste0("  Model Class     : ", x$model_class, "\n"))
+  cat(paste0("  Recommended Form: ", x$model_class, "\n"))
   cat(paste0("  Primary Engine  : ", x$recommended_engine, "\n"))
-  cat(paste0("  Assumed Family  : ", x$suggested_family, "\n"))
+  cat(paste0("  Assumed Family  : ", x$suggested_family, "\n\n"))
   
-  cat(.section_box("Statistical Model Rationale"))
-  for (j in x$justification) {
-    cat(paste0("  • ", j, "\n\n"))
+  cat(.section_box("1. Decision Guidance: Classical ANOVA vs. Mixed Models"))
+  cat(paste0("  ", x$paradigm_guidance, "\n\n"))
+  
+  if (length(x$justification) > 0) {
+    cat(.section_box("2. Statistical Model Rationale"))
+    for (j in x$justification) {
+      cat(paste0("  • ", j, "\n"))
+    }
+    cat(paste0("  • Degrees of Freedom: ", x$df_method, "\n\n"))
   }
-  cat(paste0("  Degrees of Freedom Method: ", x$df_method, "\n"))
   
-  cat(.section_box("Ready-to-Run R Code"))
+  cat(.section_box("3. Ready-to-Run R Code (Classical & Mixed Options)"))
   cat(x$code_snippet)
   cat("\n")
   

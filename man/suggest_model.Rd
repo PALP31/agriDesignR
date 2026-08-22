@@ -57,11 +57,15 @@ An S3 object of class `"agri_suggested_model"` containing:
   \item{model_class}{Type of model suggested (`"LM"`, `"LMM"`, `"GLMM"`, or `"GLS"`).}
   \item{recommended_engine}{Primary recommended R package (`"lme4"`, `"nlme"`, `"glmmTMB"`, or `"base"`).}
   \item{fixed_formula}{Formula object for fixed effects.}
+  \item{fixed_formula_str}{Character representation of fixed formula.}
   \item{random_formula}{Formula object or character specification for random effects.}
+  \item{random_formula_lme4}{Character representation of lme4 random structure.}
+  \item{call_classical_aov}{Ready-to-run Classical ANOVA call with standard F-tests.}
   \item{call_lme4}{Executable R call for `lme4::lmer` or `lme4::glmer`.}
   \item{call_nlme}{Executable R call for `nlme::lme` or `nlme::gls`.}
   \item{call_glmmTMB}{Executable R call for `glmmTMB::glmmTMB`.}
   \item{df_method}{Recommended degrees of freedom approximation (`"Kenward-Roger"` or `"Satterthwaite"`).}
+  \item{paradigm_guidance}{Clear guidance on when to choose Classical ANOVA vs. Mixed Models.}
   \item{justification}{Step-by-step statistical and agronomic rationale.}
   \item{cautions}{Alerts regarding degrees of freedom, sample size, or boundary singularities.}
   \item{code_snippet}{Ready-to-run R script.}
@@ -70,8 +74,8 @@ An S3 object of class `"agri_suggested_model"` containing:
 \description{
 Translates experimental design topology (treatments, blocking, split-plot errors,
 repeated measures, and covariates) into appropriate model formulas for standard R
-engines (`lme4`, `nlme`, `glmmTMB`, or `lm`), accompanied by degrees of freedom
-guidance and warnings for boundary singularities or heteroscedasticity.
+engines, providing explicit comparisons between **Classical ANOVA (`aov`/`lm`)**
+and **Linear Mixed Models (`lme4`/`nlme`)**.
 }
 \examples{
 data(wheat_splitplot, package = "agriDesignR")

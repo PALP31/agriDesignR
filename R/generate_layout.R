@@ -1,13 +1,13 @@
 #' Generate Randomized Experimental Layouts and Greenhouse/Field Planting Maps
 #'
 #' Generates fully randomized field or greenhouse layouts for single-factor, 2-way, and 3-way
-#' factorials across CRD, RCBD, Split-Plot, and Split-Split-Plot designs,
+#' factorials across CRD (DCA), RCBD (DBCA), Split-Plot, and Split-Split-Plot designs,
 #' providing unique plot IDs, randomized spatial coordinates (Row, Col, Table/Block),
-#' exportable data-collection CSV sheets, and visual 2D bench croquis.
+#' exportable data-collection CSV sheets, and publication-grade 2D bench croquis.
 #'
-#' @param design Design type: `"RCBD"` (Randomized Complete Block Design),
-#'   `"CRD"` (Completely Randomized Design),
-#'   `"Split-Plot"` (Parcelas Divididas, 2 factors), or
+#' @param design Design type: `"RCBD"` (DBCA / Bloques Completos al Azar),
+#'   `"CRD"` (DCA / Completamente al Azar),
+#'   `"Split-Plot"` (Parcelas Divididas, 2 factors with physical restriction), or
 #'   `"Split-Split-Plot"` (Parcelas Sub-Subdivididas, 3 factors).
 #' @param treatments Named list of treatment factor names and their levels.
 #'   For Split-Plot: list with main-plot first, then sub-plot.
@@ -26,18 +26,15 @@
 #' }
 #'
 #' @examples
-#' # Generate greenhouse 3-way factorial layout (Temp x Irrigation x Genotype)
-#' lay_3way <- generate_layout(
+#' # Generate greenhouse DBCA layout for 5 genotyes across 4 tables/blocks
+#' lay_rcbd <- generate_layout(
 #'   design = "RCBD",
-#'   treatments = list(
-#'     temp = c("22C", "36C"),
-#'     irrigation = c("WW", "Drought"),
-#'     genotype = paste0("G", 1:4)
-#'   ),
-#'   replications = 3,
+#'   treatments = list(genotype = paste0("G", 1:5)),
+#'   replications = 4,
 #'   seed = 42
 #' )
-#' print(lay_3way)
+#' print(lay_rcbd)
+#' # plot(lay_rcbd)
 #'
 #' @export
 generate_layout <- function(design = c("RCBD", "CRD", "Split-Plot", "Split-Split-Plot"),
@@ -83,7 +80,7 @@ generate_layout <- function(design = c("RCBD", "CRD", "Split-Plot", "Split-Split
     plot_counter <- 1
     
     for (b in 1:replications) {
-      block_name <- paste0("Block_", b)
+      block_name <- paste0("Mesa_", b, " (Bloque ", b, ")")
       rand_idx <- sample(nrow(grid_trt))
       b_df <- grid_trt[rand_idx, , drop = FALSE]
       b_df$Block <- block_name
@@ -111,12 +108,13 @@ generate_layout <- function(design = c("RCBD", "CRD", "Split-Plot", "Split-Split
     plot_counter <- 1
     
     for (b in 1:replications) {
-      block_name <- paste0("Block_", b)
+      block_name <- paste0("Mesa_", b, " (Bloque ", b, ")")
       rand_main <- sample(main_lvls)
+      pos_counter <- 1
       
       for (w in 1:length(rand_main)) {
         main_val <- rand_main[w]
-        whole_plot_label <- paste0(block_name, "_WP", w)
+        whole_plot_label <- paste0("WP", w, ": ", main_val)
         
         rand_sub <- sample(sub_lvls)
         n_sub <- length(rand_sub)
@@ -129,6 +127,8 @@ generate_layout <- function(design = c("RCBD", "CRD", "Split-Plot", "Split-Split
         sub_df[[main_name]] <- rep(main_val, n_sub)
         sub_df[[sub_name]] <- rand_sub
         sub_df$Sub_Plot_Pos <- 1:n_sub
+        sub_df$Position_in_Block <- pos_counter:(pos_counter + n_sub - 1)
+        pos_counter <- pos_counter + n_sub
         sub_df$Plot_ID <- paste0("P_", sprintf("%03d", plot_counter:(plot_counter + n_sub - 1)))
         plot_counter <- plot_counter + n_sub
         
@@ -138,7 +138,7 @@ generate_layout <- function(design = c("RCBD", "CRD", "Split-Plot", "Split-Split
     
     df_res <- do.call(rbind, block_dfs)
     df_res$response_value <- NA_real_
-    final_cols <- c("Plot_ID", "Block", "Whole_Plot", main_name, sub_name, "Sub_Plot_Pos", "response_value")
+    final_cols <- c("Plot_ID", "Block", "Whole_Plot", "Position_in_Block", main_name, sub_name, "Sub_Plot_Pos", "response_value")
     df_res <- df_res[, final_cols]
     
   } else if (design == "Split-Split-Plot") {
@@ -157,17 +157,18 @@ generate_layout <- function(design = c("RCBD", "CRD", "Split-Plot", "Split-Split
     plot_counter <- 1
     
     for (b in 1:replications) {
-      block_name <- paste0("Block_", b)
+      block_name <- paste0("Mesa_", b, " (Bloque ", b, ")")
       rand_main <- sample(main_lvls)
+      pos_counter <- 1
       
       for (w in 1:length(rand_main)) {
         main_val <- rand_main[w]
-        whole_plot_label <- paste0(block_name, "_WP", w)
+        whole_plot_label <- paste0("WP", w, ": ", main_val)
         rand_sub <- sample(sub_lvls)
         
         for (s in 1:length(rand_sub)) {
           sub_val <- rand_sub[s]
-          sub_plot_label <- paste0(whole_plot_label, "_SP", s)
+          sub_plot_label <- paste0(whole_plot_label, " > SP", s, ": ", sub_val)
           rand_subsub <- sample(subsub_lvls)
           n_ss <- length(rand_subsub)
           
@@ -181,6 +182,8 @@ generate_layout <- function(design = c("RCBD", "CRD", "Split-Plot", "Split-Split
           ss_df[[sub_name]] <- rep(sub_val, n_ss)
           ss_df[[subsub_name]] <- rand_subsub
           ss_df$Sub_Sub_Plot_Pos <- 1:n_ss
+          ss_df$Position_in_Block <- pos_counter:(pos_counter + n_ss - 1)
+          pos_counter <- pos_counter + n_ss
           ss_df$Plot_ID <- paste0("P_", sprintf("%03d", plot_counter:(plot_counter + n_ss - 1)))
           plot_counter <- plot_counter + n_ss
           
@@ -191,7 +194,7 @@ generate_layout <- function(design = c("RCBD", "CRD", "Split-Plot", "Split-Split
     
     df_res <- do.call(rbind, block_dfs)
     df_res$response_value <- NA_real_
-    final_cols <- c("Plot_ID", "Block", "Whole_Plot", "Sub_Plot", main_name, sub_name, subsub_name, "Sub_Sub_Plot_Pos", "response_value")
+    final_cols <- c("Plot_ID", "Block", "Whole_Plot", "Sub_Plot", "Position_in_Block", main_name, sub_name, subsub_name, "Sub_Sub_Plot_Pos", "response_value")
     df_res <- df_res[, final_cols]
   }
   
@@ -222,7 +225,7 @@ print.agri_layout <- function(x, ...) {
   
   cat(paste0("  Design Type    : ", x$design, "\n"))
   cat(paste0("  Factor Count   : ", length(x$treatments), "-Way Factorial (", paste(names(x$treatments), collapse = " x "), ")\n"))
-  cat(paste0("  Replications   : ", x$replications, " blocks / reps\n"))
+  cat(paste0("  Replications   : ", x$replications, " blocks / benches / reps\n"))
   cat(paste0("  Total Units    : ", nrow(x$layout_table), " experimental plots / pots\n"))
   if (!is.null(x$seed)) cat(paste0("  Random Seed    : ", x$seed, "\n"))
   cat("\n")
@@ -230,7 +233,7 @@ print.agri_layout <- function(x, ...) {
   cat(.section_box("First 15 Randomized Planting Units (Preview)"))
   print(head(x$layout_table, 15), row.names = FALSE)
   if (nrow(x$layout_table) > 15) {
-    cat(paste0("  ... [Total: ", nrow(x$layout_table), " plots. Use '$layout_table' to access full data]\n"))
+    cat(paste0("  ... [Total: ", nrow(x$layout_table), " pots/plots. Access full data with '$layout_table']\n"))
   }
   
   cat(paste0("\n", paste0(rep("=", 70), collapse = ""), "\n"))
@@ -238,7 +241,7 @@ print.agri_layout <- function(x, ...) {
   invisible(x)
 }
 
-#' Plot Method for agri_layout (2D Spatial Greenhouse / Field Map)
+#' Plot Method for agri_layout (2D Spatial Greenhouse Bench & Field Croquis)
 #' @param x An object of class `"agri_layout"`.
 #' @param ... Additional arguments.
 #' @export
@@ -249,60 +252,98 @@ plot.agri_layout <- function(x, ...) {
   
   df <- x$layout_table
   trt_names <- names(x$treatments)
-  fill_var <- trt_names[1]
   
-  if (x$design == "RCBD") {
-    # If 2 or 3 factors, build label
-    label_expr <- if (length(trt_names) == 1) {
-      paste0(df$Plot_ID, "\n", df[[trt_names[1]]])
-    } else if (length(trt_names) == 2) {
-      paste0(df$Plot_ID, "\n", df[[trt_names[1]]], "\n", df[[trt_names[2]]])
-    } else {
-      paste0(df$Plot_ID, "\n", df[[trt_names[1]]], ":", df[[trt_names[2]]], "\n", df[[trt_names[3]]])
-    }
+  # Distinguish layout type
+  if (x$design %in% c("RCBD", "Split-Plot", "Split-Split-Plot")) {
     
-    p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$Position_in_Block, y = .data$Block, fill = as.factor(.data[[fill_var]]))) +
-      ggplot2::geom_tile(color = "white", linewidth = 1.2, width = 0.9, height = 0.85) +
-      ggplot2::geom_text(ggplot2::aes(label = label_expr), size = 2.8, fontface = "bold", color = "#1a1a1a") +
-      ggplot2::labs(
-        title = paste0("Randomized Greenhouse / Field Layout (", x$design, ", ", length(trt_names), "-Way Factorial)"),
-        subtitle = "Each row represents a Block / Table; columns represent randomized pot positions",
-        x = "Position within Block / Table",
-        y = "Block / Bench ID",
-        fill = fill_var
+    # Format comprehensive, human-readable labels for each experimental unit
+    unit_labels <- character(nrow(df))
+    for (i in 1:nrow(df)) {
+      pid <- df$Plot_ID[i]
+      if (length(trt_names) == 1) {
+        unit_labels[i] <- paste0(pid, "\n", df[[trt_names[1]]][i])
+      } else if (length(trt_names) == 2) {
+        unit_labels[i] <- paste0(pid, "\n", df[[trt_names[1]]][i], "\n", df[[trt_names[2]]][i])
+      } else {
+        unit_labels[i] <- paste0(pid, "\n", df[[trt_names[1]]][i], ":", df[[trt_names[2]]][i], "\n", df[[trt_names[3]]][i])
+      }
+    }
+    df$Unit_Label <- unit_labels
+    
+    fill_col_name <- trt_names[1]
+    df$Fill_Factor <- as.factor(df[[fill_col_name]])
+    
+    # Build clean discrete X-axis labels
+    df$Pos_Factor <- factor(
+      paste0("Pos ", sprintf("%02d", df$Position_in_Block)),
+      levels = paste0("Pos ", sprintf("%02d", sort(unique(df$Position_in_Block))))
+    )
+    
+    # Reverse Block factor so Mesa 1 is at the top
+    unique_blocks <- unique(df$Block)
+    df$Block_Factor <- factor(df$Block, levels = rev(unique_blocks))
+    
+    p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$Pos_Factor, y = .data$Block_Factor, fill = .data$Fill_Factor)) +
+      ggplot2::geom_tile(color = "white", linewidth = 1.8, width = 0.92, height = 0.82) +
+      ggplot2::geom_text(
+        ggplot2::aes(label = .data$Unit_Label),
+        size = if (length(trt_names) >= 2) 2.9 else 3.4,
+        fontface = "bold",
+        lineheight = 0.88,
+        color = "#111827"
       ) +
       ggplot2::scale_fill_brewer(palette = "Set3") +
-      ggplot2::theme_minimal(base_size = 12) +
+      ggplot2::labs(
+        title = paste0("🌿 Croquis Espacial 2D del Ensayo en Invernadero / Campo (", x$design, ")"),
+        subtitle = paste0("Cada fila representa una Mesa / Bloque independiente; cada casilla es una Maceta / Unidad Experimental (Plot ID + Tratamiento)"),
+        x = "Posición de la Maceta en la Mesa (Columna)",
+        y = "Mesa de Invernadero / Bloque",
+        fill = fill_col_name
+      ) +
+      ggplot2::theme_minimal(base_size = 13) +
       ggplot2::theme(
         panel.grid = ggplot2::element_blank(),
-        plot.title = ggplot2::element_text(face = "bold", hjust = 0.5),
-        plot.subtitle = ggplot2::element_text(hjust = 0.5, size = 10, color = "gray30")
+        plot.title = ggplot2::element_text(face = "bold", size = 14, hjust = 0.5),
+        plot.subtitle = ggplot2::element_text(size = 10, color = "#4b5563", hjust = 0.5, margin = ggplot2::margin(b = 12)),
+        axis.title = ggplot2::element_text(face = "bold", size = 11),
+        axis.text.x = ggplot2::element_text(angle = if (length(unique(df$Position_in_Block)) > 8) 45 else 0, hjust = if (length(unique(df$Position_in_Block)) > 8) 1 else 0.5, face = "bold"),
+        axis.text.y = ggplot2::element_text(face = "bold", size = 11),
+        legend.position = "top",
+        legend.title = ggplot2::element_text(face = "bold")
       )
+    
     return(p)
+    
   } else {
+    # CRD (DCA) - Completely Randomized Grid
     df$Unit_Idx <- 1:nrow(df)
-    cols_n <- min(10, nrow(df))
-    df$Grid_Col <- (df$Unit_Idx - 1) %% cols_n + 1
-    df$Grid_Row <- (df$Unit_Idx - 1) %/% cols_n + 1
+    n_cols <- min(8, ceiling(sqrt(nrow(df))))
+    df$Col_Grid <- paste0("Col ", ((df$Unit_Idx - 1) %% n_cols) + 1)
+    df$Row_Grid <- paste0("Fila ", ((df$Unit_Idx - 1) %/% n_cols) + 1)
     
-    label_expr <- if (length(trt_names) == 1) {
-      paste0(df$Plot_ID, "\n", df[[trt_names[1]]])
-    } else {
-      paste0(df$Plot_ID, "\n", df[[trt_names[1]]], ":", df[[trt_names[2]]])
-    }
+    unit_labels <- paste0(df$Plot_ID, "\n", df[[trt_names[1]]])
+    df$Unit_Label <- unit_labels
+    df$Fill_Factor <- as.factor(df[[trt_names[1]]])
     
-    p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$Grid_Col, y = as.factor(.data$Grid_Row), fill = as.factor(.data[[fill_var]]))) +
-      ggplot2::geom_tile(color = "white", linewidth = 1.2, width = 0.9, height = 0.8) +
-      ggplot2::geom_text(ggplot2::aes(label = label_expr), size = 2.8, fontface = "bold") +
-      ggplot2::labs(
-        title = paste0("Randomized Layout Map (", x$design, ")"),
-        x = "Grid Column",
-        y = "Grid Row / Bench",
-        fill = fill_var
-      ) +
+    p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$Col_Grid, y = .data$Row_Grid, fill = .data$Fill_Factor)) +
+      ggplot2::geom_tile(color = "white", linewidth = 1.8, width = 0.92, height = 0.85) +
+      ggplot2::geom_text(ggplot2::aes(label = .data$Unit_Label), size = 3.2, fontface = "bold", color = "#111827") +
       ggplot2::scale_fill_brewer(palette = "Set3") +
-      ggplot2::theme_minimal(base_size = 12) +
-      ggplot2::theme(panel.grid = ggplot2::element_blank())
+      ggplot2::labs(
+        title = "🌿 Croquis Espacial 2D: Diseño Completamente al Azar (DCA / CRD)",
+        subtitle = "Cámara de cultivo / Espacio homogéneo sin bloques; distribución 100% aleatoria de macetas / unidades",
+        x = "Columna en Cámara",
+        y = "Fila en Cámara",
+        fill = trt_names[1]
+      ) +
+      ggplot2::theme_minimal(base_size = 13) +
+      ggplot2::theme(
+        panel.grid = ggplot2::element_blank(),
+        plot.title = ggplot2::element_text(face = "bold", size = 14, hjust = 0.5),
+        plot.subtitle = ggplot2::element_text(size = 10, color = "#4b5563", hjust = 0.5),
+        legend.position = "top"
+      )
+    
     return(p)
   }
 }
