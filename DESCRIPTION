@@ -1,0 +1,41 @@
+Package: agriDesignR
+Type: Package
+Title: Assisted Experimental Design and Mixed Model Engine for Agricultural Sciences
+Version: 0.1.0
+Authors@R: person("Paul", "Lopez", email = "paul.lopez@uc.cl", role = c("aut", "cre"))
+Description: An end-to-end intelligent decision, planning, and analysis engine for 
+    agricultural and biological experimental designs. Provides pre-experimental topology 
+    recommendations (CRD, RCBD, Split-Plot, Split-Split-Plot), randomized greenhouse and field 
+    planting maps, automated multi-engine mixed model fitting (lme4, nlme, glmmTMB, base lm, 
+    and non-parametric rank tests), assumption diagnostics in plain language, automated 
+    remedies (Box-Cox transformations, heteroscedastic variance weighting, GLMMs), 
+    relative design efficiency (RE) metrics, biological ranking with effect sizes, 
+    publication-ready scientific figures with significance letters, comprehensive 
+    automated reports, and an interactive Shiny GUI.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Depends:
+    R (>= 3.6.0)
+Imports:
+    lme4,
+    lmerTest,
+    nlme,
+    glmmTMB,
+    car,
+    emmeans,
+    MASS,
+    agricolae,
+    ggplot2,
+    dplyr,
+    tibble
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown,
+    shiny,
+    bslib,
+    DT
+URL: https://github.com/paullopez/agriDesignR
+BugReports: https://github.com/paullopez/agriDesignR/issues
+Config/roxygen2/version: 8.0.0
