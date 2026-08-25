@@ -1,0 +1,12 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  diagnostics-remedies: diagnostics-remedies.html
+  mixed-models: mixed-models.html
+  planning: planning.html
+  shiny: shiny.html
+last_built: 2026-08-25T22:47Z
+urls:
+  reference: https://palp31.github.io/agriDesignR/reference
+  article: https://palp31.github.io/agriDesignR/articles
