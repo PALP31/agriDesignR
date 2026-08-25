@@ -45,6 +45,7 @@ calc_design_efficiency <- function(fit) {
   data_df <- fit$data
   resp_name <- all.vars(fit$fixed_formula)[1]
   specs <- fit$input_specs
+  if (is.null(specs)) specs <- list()
   y_raw <- data_df[[resp_name]]
   
   block_var <- specs$block
@@ -73,16 +74,25 @@ calc_design_efficiency <- function(fit) {
   }
   
   trt_vars <- fit$treatment_factors
-  formula_aov_str <- if (!is.null(specs$main_plot) && !is.null(specs$sub_plot)) {
-    paste0(resp_name, " ~ ", block_var, " + ", specs$main_plot, " * ", specs$sub_plot)
+  formula_aov <- if (!is.null(specs$main_plot) && !is.null(specs$sub_plot)) {
+    .build_formula(
+      resp_name,
+      c(.quote_formula_name(block_var),
+        paste(.quote_formula_name(specs$main_plot),
+              .quote_formula_name(specs$sub_plot), sep = " * "))
+    )
   } else {
-    paste0(resp_name, " ~ ", block_var, " + ", paste(trt_vars, collapse = " * "))
+    .build_formula(
+      resp_name,
+      c(.quote_formula_name(block_var),
+        paste(.quote_formula_name(trt_vars), collapse = " * "))
+    )
   }
   
-  aov_fit <- stats::aov(stats::as.formula(formula_aov_str), data = data_df)
+  aov_fit <- stats::aov(formula_aov, data = data_df)
   aov_summary <- summary(aov_fit)[[1]]
   
-  block_row_idx <- which(grepl(block_var, rownames(aov_summary), ignore.case = TRUE))[1]
+  block_row_idx <- which(grepl(block_var, rownames(aov_summary), ignore.case = TRUE, fixed = TRUE))[1]
   resid_row_idx <- nrow(aov_summary)
   
   if (is.na(block_row_idx)) {
@@ -113,9 +123,9 @@ calc_design_efficiency <- function(fit) {
   reps_saved <- round(max(0, re_pct - 100), 2)
   
   interp_msg <- if (re_pct >= 110) {
-    paste0("[✓] Highly Effective Blocking: The blocking factor '", block_var, "' increased experimental precision by ", reps_saved, "% compared to an unblocked DCA (CRD). A CRD would have required ", round(re_pct / 100, 2), "x more replications per treatment to detect the same effect size.")
+    paste0("[OK] Highly Effective Blocking: The blocking factor '", block_var, "' increased experimental precision by ", reps_saved, "% compared to an unblocked DCA (CRD). A CRD would have required ", round(re_pct / 100, 2), "x more replications per treatment to detect the same effect size.")
   } else if (re_pct >= 100) {
-    paste0("[ℹ] Moderate Blocking Gain: Blocking contributed a modest precision increase (+", reps_saved, "%). Local environmental heterogeneity was present but mild.")
+    paste0("[INFO] Moderate Blocking Gain: Blocking contributed a modest precision increase (+", reps_saved, "%). Local environmental heterogeneity was present but mild.")
   } else {
     paste0("[!] Ineffective Blocking: Relative efficiency is ", re_pct, "% (<= 100%). Blocking did not reduce experimental error and consumed ", df_b, " error degrees of freedom. In future trials, a completely randomized design (CRD) may be more powerful.")
   }
@@ -150,9 +160,9 @@ print.agri_design_efficiency <- function(x, ...) {
   cat(paste0("  Relative Effic. : ", x$relative_efficiency_pct, " %\n\n"))
   
   cat(.section_box("Variance Comparison (Actual Design vs. Theoretical CRD)"))
-  cat(paste0("  • Actual Error Variance (MSE)       : ", x$mse_actual, " (df = ", x$df_actual_error, ")\n"))
-  cat(paste0("  • Theoretical CRD Variance (MSE_crd): ", x$mse_crd_theoretical, " (df = ", x$df_crd_error, ")\n"))
-  cat(paste0("  • Replications Gain/Saved           : +", x$reps_saved_pct, " %\n\n"))
+    cat(paste0("  - Actual Error Variance (MSE)       : ", x$mse_actual, " (df = ", x$df_actual_error, ")\n"))
+    cat(paste0("  - Theoretical CRD Variance (MSE_crd): ", x$mse_crd_theoretical, " (df = ", x$df_crd_error, ")\n"))
+    cat(paste0("  - Replications Gain/Saved           : +", x$reps_saved_pct, " %\n\n"))
   
   cat(.section_box("Agronomic / Biological Assessment"))
   cat(paste0("  ", x$interpretation, "\n"))

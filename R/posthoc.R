@@ -67,6 +67,14 @@ agri_posthoc <- function(fit,
       stop("No treatment factors found in the fitted model to perform post-hoc comparisons.", call. = FALSE)
     }
   }
+  .validate_name_vector(target_trt, "trt", allow_null = FALSE)
+  .validate_name_vector(by, "by")
+  posthoc_vars <- unique(c(target_trt, by))
+  missing_posthoc_vars <- setdiff(posthoc_vars, names(fit$data))
+  if (length(missing_posthoc_vars) > 0L) {
+    stop("Post-hoc factor columns not found in fitted data: ",
+         paste(missing_posthoc_vars, collapse = ", "), call. = FALSE)
+  }
   
   # --- 2. Non-Parametric Post-Hoc (Kruskal-Wallis / Dunn) ---
   if (fit$engine == "nonparametric" || method == "dunn") {
@@ -159,14 +167,12 @@ agri_posthoc <- function(fit,
   }
   
   # --- 4. Robust emmeans Post-Hoc (LMM / GLMM / Multi-Factor / Simple Effects) ---
-  specs_form <- if (!is.null(by)) {
-    stats::as.formula(paste0("~ ", paste(target_trt, collapse = " * "), " | ", paste(by, collapse = " * ")))
-  } else {
-    stats::as.formula(paste0("~ ", paste(target_trt, collapse = " * ")))
-  }
-  
   em_emm <- tryCatch({
-    emmeans::emmeans(fit$model, specs = specs_form, ...)
+    if (is.null(by)) {
+      emmeans::emmeans(fit$model, specs = target_trt, ...)
+    } else {
+      emmeans::emmeans(fit$model, specs = target_trt, by = by, ...)
+    }
   }, error = function(e) {
     emmeans::emmeans(fit$model, specs = target_trt[1], ...)
   })
@@ -294,14 +300,14 @@ print.agri_posthoc <- function(x, ...) {
   if (!is.null(x$by_factor)) {
     cat(paste0("  Simple Effects  : Sliced by '", paste(x$by_factor, collapse = ", "), "'\n"))
   }
-  cat(paste0("  Significance (α): ", x$alpha, "\n\n"))
+  cat(paste0("  Significance (alpha): ", x$alpha, "\n\n"))
   
   cat(.section_box("Estimated Treatment Means & Significance Groups"))
   print(x$means_table, row.names = FALSE)
   
   if (!is.null(x$contrasts_table) && nrow(x$contrasts_table) > 0) {
     cat(.section_box("Pairwise Contrasts & Differences"))
-    print(head(x$contrasts_table, 15), row.names = FALSE)
+    print(utils::head(x$contrasts_table, 15), row.names = FALSE)
     if (nrow(x$contrasts_table) > 15) {
       cat(paste0("  ... [Showing 15 of ", nrow(x$contrasts_table), " comparisons]\n"))
     }

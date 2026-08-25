@@ -1,3 +1,9 @@
 ^\.Rproj\.user$
 ^.*\.Rproj$
 ^LICENSE\.md$
+^\.github$
+^_pkgdown\.yml$
+^cran-comments\.md$
+^CONTRIBUTING\.md$
+^Rplots\.pdf$
+^docs$

@@ -18,18 +18,18 @@ print.agri_fitted_model <- function(x, ...) {
   assump <- x$assumptions
   badge <- switch(
     assump$overall_status,
-    "ALL_ASSUMPTIONS_SATISFIED" = "[✓] ALL STATISTICAL ASSUMPTIONS SATISFIED",
+    "ALL_ASSUMPTIONS_SATISFIED" = "[OK] ALL STATISTICAL ASSUMPTIONS SATISFIED",
     "ACCEPTABLE_WITH_CAUTIONS" = "[!] MILD DEVIATIONS DETECTED (Robust under ANOVA)",
-    "VIOLATIONS_DETECTED" = "[✖] ASSUMPTION VIOLATIONS DETECTED (Remedy Recommended)"
+    "VIOLATIONS_DETECTED" = "[FAIL] ASSUMPTION VIOLATIONS DETECTED (Remedy Recommended)"
   )
   cat(paste0("\n  Health Check    : ", badge, "\n"))
-  cat(paste0("    • Normality       : [", assump$normality$status, "] ", assump$normality$message, "\n"))
-  cat(paste0("    • Homoscedasticity: [", assump$homoscedasticity$status, "] ", assump$homoscedasticity$message, "\n"))
+  cat(paste0("    - Normality       : [", assump$normality$status, "] ", assump$normality$message, "\n"))
+  cat(paste0("    - Homoscedasticity: [", assump$homoscedasticity$status, "] ", assump$homoscedasticity$message, "\n"))
   if (assump$singularity$is_singular) {
-    cat(paste0("    • Singularity     : [VIOLATION] ", assump$singularity$message, "\n"))
+    cat(paste0("    - Singularity     : [VIOLATION] ", assump$singularity$message, "\n"))
   }
   if (assump$overdispersion$is_overdispersed) {
-    cat(paste0("    • Dispersion      : [VIOLATION] ", assump$overdispersion$message, "\n"))
+    cat(paste0("    - Dispersion      : [VIOLATION] ", assump$overdispersion$message, "\n"))
   }
   
   cat(.section_box("Type III ANOVA / Deviance Significance Table"))
@@ -77,6 +77,7 @@ plot.agri_fitted_model <- function(x, ...) {
   fitted_vals <- x$assumptions$fitted_values
   data_df <- x$data
   trt_vars <- x$treatment_factors
+  model_df <- tryCatch(stats::model.frame(x$model), error = function(e) NULL)
   
   # Set 2x2 plotting grid
   old_par <- graphics::par(mfrow = c(2, 2), mar = c(4.2, 4.2, 2.5, 1.5))
@@ -122,8 +123,10 @@ plot.agri_fitted_model <- function(x, ...) {
   }
   
   # Plot 4: Residuals by Treatment Group
-  if (length(trt_vars) > 0 && trt_vars[1] %in% names(data_df)) {
-    grp <- as.factor(data_df[[trt_vars[1]]])
+  group_data <- if (!is.null(model_df) && nrow(model_df) == length(resids)) model_df else data_df
+  if (length(trt_vars) > 0 && trt_vars[1] %in% names(group_data) &&
+      length(group_data[[trt_vars[1]]]) == length(resids)) {
+    grp <- as.factor(group_data[[trt_vars[1]]])
     graphics::boxplot(
       resids ~ grp,
       xlab = trt_vars[1],

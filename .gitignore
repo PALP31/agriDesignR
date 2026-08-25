@@ -3,6 +3,9 @@
 .RData
 .Ruserdata
 *.Rproj
+Rplots.pdf
 .DS_Store
 inst/doc
+docs
+*.Rcheck
 *.tar.gz

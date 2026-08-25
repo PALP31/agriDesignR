@@ -54,15 +54,21 @@ check_design <- function(data,
                          row = NULL,
                          col = NULL,
                          covariates = NULL) {
-  
+
   # --- 1. Input Validation ---
-  if (!is.data.frame(data)) {
-    stop("Argument 'data' must be a data.frame or tibble.", call. = FALSE)
+  if (missing(response)) {
+    stop("Argument 'response' must be provided.", call. = FALSE)
   }
-  
-  if (missing(response) || is.null(response) || !response %in% names(data)) {
-    stop(paste0("Response variable '", response, "' not found in 'data'."), call. = FALSE)
-  }
+  .validate_name(response, "response", allow_null = FALSE)
+  .validate_name(block, "block")
+  .validate_name(main_plot, "main_plot")
+  .validate_name(sub_plot, "sub_plot")
+  .validate_name(sub_sub_plot, "sub_sub_plot")
+  .validate_name(time, "time")
+  .validate_name(subject, "subject")
+  .validate_name(row, "row")
+  .validate_name(col, "col")
+  .validate_name_vector(covariates, "covariates")
   
   # Auto-resolve treatment vector if split-plot is used
   if (is.null(treatment)) {
@@ -75,14 +81,11 @@ check_design <- function(data,
   if (is.null(treatment) && is.null(main_plot)) {
     stop("At least one 'treatment' factor or 'main_plot'/'sub_plot' factors must be provided.", call. = FALSE)
   }
-  
-  all_factors <- c(treatment, block, main_plot, sub_plot, sub_sub_plot, time, subject, row, col, covariates)
-  all_factors <- unique(all_factors[!sapply(all_factors, is.null)])
-  
-  missing_cols <- setdiff(all_factors, names(data))
-  if (length(missing_cols) > 0) {
-    stop(paste0("Columns not found in 'data': ", paste(missing_cols, collapse = ", ")), call. = FALSE)
-  }
+
+  .validate_name_vector(treatment, "treatment")
+  all_factors <- unique(c(treatment, block, main_plot, sub_plot, sub_sub_plot,
+                          time, subject, row, col, covariates))
+  .validate_data_columns(data, response, all_factors)
   
   # --- 2. Response Variable Diagnostics ---
   y_raw <- data[[response]]
@@ -92,6 +95,9 @@ check_design <- function(data,
   
   if (resp_diag$pct_na > 15) {
     warnings_list <- c(warnings_list, paste0("High missingness in response '", response, "' (", resp_diag$pct_na, "% NA). Check for selective attrition."))
+  }
+  if (resp_diag$n_observed == 0L) {
+    warnings_list <- c(warnings_list, paste0("Response '", response, "' contains no observed values; model fitting is not possible until data are supplied."))
   }
   
   # --- 3. Treatment Structure and Balance Audit ---
@@ -189,7 +195,8 @@ check_design <- function(data,
     b_levels <- nlevels(df_clean[[sub_plot]])
     b_blocks <- if (!is.null(block)) nlevels(df_clean[[block]]) else 1
     
-    whole_plots <- interaction(df_clean[[block]], df_clean[[main_plot]], drop = TRUE)
+    block_values <- if (!is.null(block)) df_clean[[block]] else factor(rep("block_1", nrow(df_clean)))
+    whole_plots <- interaction(block_values, df_clean[[main_plot]], drop = TRUE)
     n_whole_plots <- length(unique(whole_plots))
     
     df_error_a <- if (b_blocks > 1) (b_blocks - 1) * (a_levels - 1) else NA_integer_

@@ -1,0 +1,101 @@
+---
+title: "Fit Models for Hierarchical Agricultural Experiments"
+author: "agriDesignR contributors"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Fit Models for Hierarchical Agricultural Experiments}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4)
+```
+
+```{r}
+library(agriDesignR)
+data("wheat_splitplot", package = "agriDesignR")
+```
+
+## Audit topology before fitting
+
+The included wheat data represent four blocks, two whole-plot temperature
+levels, and five genotype sub-plots. Tell `check_design()` how units were
+randomized so the audit can distinguish an RCBD factorial from a split plot.
+
+```{r design-check}
+design <- check_design(
+  data = wheat_splitplot,
+  response = "grain_yield",
+  main_plot = "temperature",
+  sub_plot = "genotype",
+  block = "block"
+)
+
+design$design_type
+design$balance_status
+```
+
+`suggest_model()` turns topology into inspectable formulas and an engine
+recommendation. Treat recommendation as a transparent starting point: the
+estimand, randomization, and scientific question still determine final model.
+
+```{r suggestion}
+suggestion <- suggest_model(design)
+suggestion$recommended_engine
+suggestion$fixed_formula_str
+suggestion$random_formula_lme4
+```
+
+## Fit a mixed model
+
+`fit_experiment()` fits the suggested model and stores the data, call, ANOVA
+table, and assumption audit in an `agri_fitted_model` object. Default
+`engine = "auto"` uses design information; choose an engine explicitly when a
+preregistered analysis requires one.
+
+```{r fit}
+fit <- fit_experiment(
+  data = wheat_splitplot,
+  response = "grain_yield",
+  main_plot = "temperature",
+  sub_plot = "genotype",
+  block = "block"
+)
+
+class(fit)
+fit$engine
+fit$anova_table
+```
+
+S3 methods provide concise summaries while keeping fitted model available for
+diagnostics and downstream inference:
+
+```{r summaries}
+summary(fit)
+anova(fit)
+```
+
+## Decompose an interaction with simple effects
+
+When an interaction is scientifically relevant, compare genotypes within each
+temperature level instead of interpreting averaged genotype means alone.
+`agri_posthoc()` returns estimated means and adjusted pairwise contrasts.
+
+```{r posthoc}
+post_simple <- agri_posthoc(
+  fit,
+  trt = "genotype",
+  by = "temperature",
+  method = "tukey"
+)
+
+post_simple$means_table
+post_simple$contrasts_table
+```
+
+For a classical analysis of a genuinely balanced design, pass
+`engine = "lm"` explicitly and report why fixed-effects error structure matches
+the randomization. For missing plots or hierarchical randomization, retain the
+mixed-model structure and report the number of independent units.

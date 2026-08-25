@@ -14,9 +14,9 @@ print.agri_design_check <- function(x, ...) {
   
   balance_badge <- switch(
     x$balance_status,
-    "balanced" = "[✓] PERFECTLY BALANCED",
+    "balanced" = "[OK] PERFECTLY BALANCED",
     "unbalanced" = "[!] UNBALANCED REPLICATION",
-    "incomplete_cells" = "[✖] INCOMPLETE CELLS (Missing combos)"
+    "incomplete_cells" = "[FAIL] INCOMPLETE CELLS (Missing combos)"
   )
   cat(paste0("  Balance Status : ", balance_badge, "\n"))
   
@@ -35,7 +35,7 @@ print.agri_design_check <- function(x, ...) {
     cat(.section_box("2. Blocking & Local Control"))
     blk <- x$blocking_summary
     cat(paste0("  Block Factor   : ", blk$block_name, " (", blk$n_blocks, " blocks)\n"))
-    cat(paste0("  Completeness   : ", if (blk$is_complete) "[✓] Complete (all trts in all blocks)" else "[!] Incomplete block structure", "\n"))
+    cat(paste0("  Completeness   : ", if (blk$is_complete) "[OK] Complete (all trts in all blocks)" else "[!] Incomplete block structure", "\n"))
   }
   
   if (!is.null(x$hierarchy_summary)) {
@@ -53,7 +53,7 @@ print.agri_design_check <- function(x, ...) {
     rep_s <- x$repeated_summary
     cat(paste0("  Time Variable  : ", rep_s$time_var, " (", rep_s$n_timepoints, " time points)\n"))
     cat(paste0("  Subject (Unit) : ", rep_s$subject_var, " (", rep_s$n_subjects, " unique subjects)\n"))
-    cat(paste0("  Completeness   : ", if (rep_s$is_regular) "[✓] Full longitudinal coverage" else paste0("[!] ", rep_s$missing_timepoints, " missing timepoints"), "\n"))
+    cat(paste0("  Completeness   : ", if (rep_s$is_regular) "[OK] Full longitudinal coverage" else paste0("[!] ", rep_s$missing_timepoints, " missing timepoints"), "\n"))
   }
   
   if (!is.null(x$covariates_summary)) {
@@ -74,12 +74,12 @@ print.agri_design_check <- function(x, ...) {
   
   # Warnings
   if (length(x$warnings) > 0) {
-    cat(.section_box("⚠ Experimental Diagnostics & Actionable Warnings"))
+    cat(.section_box("[WARN] Experimental Diagnostics & Actionable Warnings"))
     for (w in x$warnings) {
       cat(paste0("  [!] ", w, "\n"))
     }
   } else {
-    cat("\n  [✓] No structural anomalies or severe balance issues detected.\n")
+    cat("\n  [OK] No structural anomalies or severe balance issues detected.\n")
   }
   
   cat(paste0("\n", paste0(rep("=", 70), collapse = ""), "\n"))
@@ -108,9 +108,9 @@ print.agri_suggested_model <- function(x, ...) {
   if (length(x$justification) > 0) {
     cat(.section_box("2. Statistical Model Rationale"))
     for (j in x$justification) {
-      cat(paste0("  • ", j, "\n"))
+      cat(paste0("  - ", j, "\n"))
     }
-    cat(paste0("  • Degrees of Freedom: ", x$df_method, "\n\n"))
+      cat(paste0("  - Degrees of Freedom: ", x$df_method, "\n\n"))
   }
   
   cat(.section_box("3. Ready-to-Run R Code (Classical & Mixed Options)"))
@@ -118,7 +118,7 @@ print.agri_suggested_model <- function(x, ...) {
   cat("\n")
   
   if (length(x$cautions) > 0) {
-    cat(.section_box("⚠ Pre-Flight Cautions"))
+    cat(.section_box("[WARN] Pre-Flight Cautions"))
     for (caut in x$cautions) {
       cat(paste0("  [!] ", caut, "\n"))
     }

@@ -18,7 +18,7 @@ plan_experiment(
 }
 \arguments{
 \item{setting}{Environmental setting: `"greenhouse"` (invernadero), `"field"` (campo),
-`"growth_chamber"` (cámara de cultivo / fitotrón), or `"laboratory"` (laboratorio / placas in vitro).}
+`"growth_chamber"` (camara de cultivo / fitotron), or `"laboratory"` (laboratorio / placas in vitro).}
 
 \item{treatments}{Named list of treatment factor names and their levels.}
 

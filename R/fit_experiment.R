@@ -82,6 +82,7 @@ fit_experiment <- function(object = NULL,
   engine <- match.arg(engine)
   if (engine == "lm") engine <- "base"
   df_method <- match.arg(df_method)
+  family <- match.arg(family, c("auto", "gaussian", "poisson", "nbinom2", "gamma", "beta", "binomial"))
   
   # --- 1. Resolve Suggested Model Object ---
   suggested <- NULL
@@ -116,6 +117,35 @@ fit_experiment <- function(object = NULL,
   if (is.null(raw_data)) {
     stop("Data frame must be explicitly provided to 'fit_experiment' via the 'data' argument.", call. = FALSE)
   }
+
+  # Reuse specifications carried by suggested objects when explicit arguments
+  # are omitted, keeping object-based and data-based calls equivalent.
+  specs <- suggested$input_specs
+  if (is.null(specs)) specs <- list()
+  if (is.null(response)) response <- all.vars(suggested$fixed_formula)[1]
+  if (is.null(treatment) && !is.null(specs$treatment)) treatment <- specs$treatment
+  if (is.null(block)) block <- specs$block
+  if (is.null(main_plot)) main_plot <- specs$main_plot
+  if (is.null(sub_plot)) sub_plot <- specs$sub_plot
+  if (is.null(sub_sub_plot)) sub_sub_plot <- specs$sub_sub_plot
+  if (is.null(time)) time <- specs$time
+  if (is.null(subject)) subject <- specs$subject
+  if (is.null(covariates)) covariates <- specs$covariates
+  .validate_name(response, "response", allow_null = FALSE)
+  .validate_name_vector(treatment, "treatment")
+  .validate_name(block, "block")
+  .validate_name(main_plot, "main_plot")
+  .validate_name(sub_plot, "sub_plot")
+  .validate_name(sub_sub_plot, "sub_sub_plot")
+  .validate_name(time, "time")
+  .validate_name(subject, "subject")
+  .validate_name_vector(covariates, "covariates")
+  all_factors <- unique(c(treatment, block, main_plot, sub_plot, sub_sub_plot,
+                          time, subject, covariates))
+  .validate_data_columns(raw_data, response, all_factors)
+  if (all(is.na(raw_data[[response]]))) {
+    stop("Response variable '", response, "' contains no observed values.", call. = FALSE)
+  }
   
   # Determine effective engine
   chosen_engine <- if (engine == "auto") suggested$recommended_engine else engine
@@ -125,6 +155,12 @@ fit_experiment <- function(object = NULL,
   
   # Determine distribution family
   fam_str <- if (family == "auto") suggested$suggested_family else family
+
+  .validate_family_response(raw_data[[response]], fam_str)
+
+  if (chosen_engine %in% c("base", "lme4") && fam_str %in% c("nbinom2", "beta")) {
+    stop("Family '", fam_str, "' requires engine = 'glmmTMB'.", call. = FALSE)
+  }
   
   resolve_family <- function(f_name) {
     switch(
@@ -144,17 +180,29 @@ fit_experiment <- function(object = NULL,
   
   if (chosen_engine == "nonparametric") {
     resp_name <- all.vars(suggested$fixed_formula)[1]
-    all_trts <- all.vars(suggested$fixed_formula)[-1]
-    main_trt <- all_trts[1]
+    trt_candidates <- treatment
+    if (is.null(trt_candidates) || length(trt_candidates) == 0L) {
+      trt_candidates <- suggested$input_specs$treatment
+    }
+    if (is.null(trt_candidates) || length(trt_candidates) == 0L) {
+      stop("At least one treatment factor is required for a non-parametric fit.", call. = FALSE)
+    }
+    main_trt <- trt_candidates[1L]
     
     if (!is.null(block) && block %in% names(raw_data)) {
+      complete_rows <- stats::complete.cases(raw_data[[resp_name]],
+                                             raw_data[[main_trt]],
+                                             raw_data[[block]])
       fried_res <- stats::friedman.test(
-        stats::as.formula(paste0(resp_name, " ~ ", main_trt, " | ", block)),
-        data = raw_data,
-        na.action = na.action
+        raw_data[[resp_name]][complete_rows],
+        raw_data[[main_trt]][complete_rows],
+        raw_data[[block]][complete_rows]
       )
       fitted_mod <- fried_res
-      used_call <- paste0("stats::friedman.test(", resp_name, " ~ ", main_trt, " | ", block, ", data = df)")
+      used_call <- paste0(
+        "stats::friedman.test(", .quote_formula_name(resp_name), ", ",
+        .quote_formula_name(main_trt), ", ", .quote_formula_name(block), ")"
+      )
       
       anova_tab <- data.frame(
         Test = "Friedman Rank Sum Test (RCBD)",
@@ -167,12 +215,14 @@ fit_experiment <- function(object = NULL,
       )
     } else {
       krusk_res <- stats::kruskal.test(
-        stats::as.formula(paste0(resp_name, " ~ ", main_trt)),
-        data = raw_data,
-        na.action = na.action
+        raw_data[[resp_name]],
+        raw_data[[main_trt]]
       )
       fitted_mod <- krusk_res
-      used_call <- paste0("stats::kruskal.test(", resp_name, " ~ ", main_trt, ", data = df)")
+      used_call <- paste0(
+        "stats::kruskal.test(", .quote_formula_name(resp_name), ", ",
+        .quote_formula_name(main_trt), ")"
+      )
       
       anova_tab <- data.frame(
         Test = "Kruskal-Wallis Rank Sum Test (CRD)",
@@ -186,7 +236,7 @@ fit_experiment <- function(object = NULL,
   } else if (chosen_engine == "lme4") {
     has_rand <- !is.null(suggested$random_formula_lme4) && nchar(suggested$random_formula_lme4) > 0
     full_formula <- if (has_rand) {
-      stats::as.formula(paste0(suggested$fixed_formula_str, " + ", suggested$random_formula_lme4))
+      .build_formula_with_random(suggested$fixed_formula, suggested$random_formula_lme4)
     } else {
       suggested$fixed_formula
     }
@@ -218,10 +268,14 @@ fit_experiment <- function(object = NULL,
     fixed_form <- suggested$fixed_formula
     
     ran_spec <- if (!is.null(suggested$random_formula_lme4) && nchar(suggested$random_formula_lme4) > 0) {
-      if (grepl(":", suggested$random_formula_lme4)) {
-        stats::as.formula("~ 1 | block/temperature")
+      if (!is.null(specs$block) && !is.null(specs$main_plot) && !is.null(specs$sub_plot)) {
+        .build_nlme_random_formula(specs$block, specs$main_plot)
+      } else if (!is.null(specs$block)) {
+        .build_nlme_random_formula(specs$block)
+      } else if (!is.null(specs$subject) && !is.null(specs$time)) {
+        .build_nlme_random_formula(specs$subject)
       } else {
-        stats::as.formula(paste0("~ 1 | ", gsub("[\\(\\)\\|1 ]", "", suggested$random_formula_lme4)))
+        stop("The suggested random-effects structure cannot be translated to nlme with the supplied factor specifications.", call. = FALSE)
       }
     } else {
       NULL
@@ -241,7 +295,7 @@ fit_experiment <- function(object = NULL,
     }
     has_rand <- !is.null(suggested$random_formula_lme4) && nchar(suggested$random_formula_lme4) > 0
     full_formula <- if (has_rand) {
-      stats::as.formula(paste0(suggested$fixed_formula_str, " + ", suggested$random_formula_lme4))
+      .build_formula_with_random(suggested$fixed_formula, suggested$random_formula_lme4)
     } else {
       suggested$fixed_formula
     }

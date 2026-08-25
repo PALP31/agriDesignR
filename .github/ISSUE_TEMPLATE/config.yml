@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation and vignettes
+    url: https://palp31.github.io/agriDesignR/
+    about: Check the package reference and guides before opening an issue.
+  - name: Discussions
+    url: https://github.com/PALP31/agriDesignR/discussions
+    about: Ask usage and methodological questions in Discussions.

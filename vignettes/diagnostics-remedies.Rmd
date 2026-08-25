@@ -1,0 +1,94 @@
+---
+title: "Diagnose and Remedy Model Assumptions"
+author: "agriDesignR contributors"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Diagnose and Remedy Model Assumptions}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4)
+```
+
+```{r}
+library(agriDesignR)
+data("tomato_rcbd", package = "agriDesignR")
+```
+
+## Check design and response data
+
+The tomato data contain an RCBD with an intentionally incomplete or unbalanced
+layout and a plant-density covariate. `check_design()` reports missingness,
+cell counts, blocking, and response characteristics before model fitting.
+
+```{r audit}
+design <- check_design(
+  data = tomato_rcbd,
+  response = "fruit_weight",
+  treatment = "treatment",
+  block = "block",
+  covariates = "plant_density"
+)
+
+design$balance_status
+design$response_audit
+design$warnings
+```
+
+## Fit and inspect assumptions
+
+Use the fixed-effects engine here to show a classical RCBD analysis with the
+covariate. In a real study, choose fixed versus random block effects from the
+sampling and randomization plan, not from a p-value.
+
+```{r fit}
+fit <- fit_experiment(
+  data = tomato_rcbd,
+  response = "fruit_weight",
+  treatment = "treatment",
+  block = "block",
+  covariates = "plant_density",
+  engine = "lm"
+)
+
+fit$assumptions$overall_status
+fit$assumptions$normality$message
+fit$assumptions$homoscedasticity$message
+```
+
+The audit is a screening aid. Residual plots, study-specific knowledge, and
+the consequences for the estimand remain necessary before changing model.
+
+```{r residual-plot}
+with(fit, {
+  graphics::plot(
+    stats::fitted(model),
+    stats::residuals(model),
+    xlab = "Fitted values",
+    ylab = "Residuals"
+  )
+  graphics::abline(h = 0, lty = 2, col = "grey40")
+})
+```
+
+## Evaluate a transformation as sensitivity analysis
+
+`remedy()` can fit a transformed response or a heterogeneous-variance model.
+The automatic option is inspectable: compare returned fits, assumptions, and
+scientific interpretation before selecting a final analysis.
+
+```{r boxcox}
+boxcox_fit <- remedy(fit, method = "boxcox")
+boxcox_fit$remedy_type
+boxcox_fit$comparison_table
+boxcox_fit$verdict
+```
+
+For count responses, consider a Poisson or negative-binomial model rather than
+transforming counts solely to satisfy Gaussian residual diagnostics. For
+repeated measurements, model within-subject dependence explicitly. Do not use a
+remedy to hide flawed randomization or turn a post-hoc choice into a
+confirmatory claim.

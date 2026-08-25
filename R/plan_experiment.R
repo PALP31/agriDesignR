@@ -6,7 +6,7 @@
 #' pseudoreplication, or unneeded blocking.
 #'
 #' @param setting Environmental setting: `"greenhouse"` (invernadero), `"field"` (campo),
-#'   `"growth_chamber"` (cámara de cultivo / fitotrón), or `"laboratory"` (laboratorio / placas in vitro).
+#'   `"growth_chamber"` (camara de cultivo / fitotron), or `"laboratory"` (laboratorio / placas in vitro).
 #' @param treatments Named list of treatment factor names and their levels.
 #' @param whole_plot_factor Optional character string specifying a factor with HARD physical application constraints
 #'   (e.g., `"temperature"`, `"irrigation"`, `"tillage"` that MUST be applied to whole tables/chambers/strips).
@@ -74,12 +74,42 @@ plan_experiment <- function(setting = c("greenhouse", "field", "growth_chamber",
   
   setting <- match.arg(setting)
   spatial_gradients <- match.arg(spatial_gradients)
+
+  if (!is.list(treatments) || length(treatments) == 0L) {
+    stop("'treatments' must be a non-empty named list of treatment levels.", call. = FALSE)
+  }
+  .validate_name_vector(names(treatments), "treatments", allow_null = FALSE)
+  if (any(vapply(treatments, function(x) is.null(x) || length(x) == 0L, logical(1)))) {
+    stop("Each treatment factor must contain at least one level.", call. = FALSE)
+  }
+  if (any(vapply(treatments, function(x) anyNA(x) || anyDuplicated(as.character(x)), logical(1)))) {
+    stop("Treatment levels must be non-missing and unique within each factor.", call. = FALSE)
+  }
+  .validate_name(whole_plot_factor, "whole_plot_factor")
+  .validate_name(sub_plot_factor, "sub_plot_factor")
+  .validate_name(sub_sub_plot_factor, "sub_sub_plot_factor")
+  split_factors <- c(whole_plot_factor, sub_plot_factor, sub_sub_plot_factor)
+  if (anyDuplicated(split_factors[!is.na(split_factors)])) {
+    stop("Split-plot factor roles must reference distinct treatment factors.", call. = FALSE)
+  }
+  unknown_split <- setdiff(split_factors[!is.na(split_factors)], names(treatments))
+  if (length(unknown_split) > 0L) {
+    stop("Split-plot factors not found in 'treatments': ", paste(unknown_split, collapse = ", "), call. = FALSE)
+  }
+  if (length(target_cv) != 1L || !is.numeric(target_cv) || !is.finite(target_cv) || target_cv < 0) {
+    stop("'target_cv' must be one finite non-negative number.", call. = FALSE)
+  }
+  .validate_probability(desired_power, "desired_power")
   
   n_factors <- length(treatments)
   t_levels <- sapply(treatments, length)
   t_count <- if (n_factors > 0) prod(t_levels) else 4
   if (t_count < 2) t_count <- 4
   trt_names <- names(treatments)
+  trt_formula_names <- .quote_formula_name(trt_names)
+  whole_plot_formula <- .quote_formula_name(whole_plot_factor)
+  sub_plot_formula <- .quote_formula_name(sub_plot_factor)
+  sub_sub_plot_formula <- .quote_formula_name(sub_sub_plot_factor)
   
   # --- 1. Rigorous Decision Tree & Classification ---
   has_split_split <- !is.null(whole_plot_factor) && !is.null(sub_plot_factor) && !is.null(sub_sub_plot_factor)
@@ -95,11 +125,11 @@ plan_experiment <- function(setting = c("greenhouse", "field", "growth_chamber",
   
   # Fixed part of formula
   formula_fixed <- if (n_factors == 3) {
-    paste0(trt_names[1], " * ", trt_names[2], " * ", trt_names[3])
+    paste0(trt_formula_names[1], " * ", trt_formula_names[2], " * ", trt_formula_names[3])
   } else if (n_factors == 2) {
-    paste0(trt_names[1], " * ", trt_names[2])
+    paste0(trt_formula_names[1], " * ", trt_formula_names[2])
   } else if (n_factors == 1) {
-    trt_names[1]
+    trt_formula_names[1]
   } else {
     "treatment"
   }
@@ -126,8 +156,8 @@ plan_experiment <- function(setting = c("greenhouse", "field", "growth_chamber",
       sub_sub_plot_factor, "' to individual pots (Sub-Sub-Plots)."
     )
     blocking_advice <- "Each chamber or independent table group acts as a Block. Whole plots contain all levels of the main factor, sub-plots contain irrigation/tillage, and individual pots hold genotypes."
-    formula_aov_text <- paste0("aov(response ~ block + ", whole_plot_factor, " * ", sub_plot_factor, " * ", sub_sub_plot_factor, " + Error(block/", whole_plot_factor, "/", sub_plot_factor, "))")
-    formula_lmm_text <- paste0("response ~ ", whole_plot_factor, " * ", sub_plot_factor, " * ", sub_sub_plot_factor, " + (1 | block) + (1 | block:", whole_plot_factor, ") + (1 | block:", whole_plot_factor, ":", sub_plot_factor, ")")
+    formula_aov_text <- paste0("aov(response ~ block + ", whole_plot_formula, " * ", sub_plot_formula, " * ", sub_sub_plot_formula, " + Error(block/", whole_plot_formula, "/", sub_plot_formula, "))")
+    formula_lmm_text <- paste0("response ~ ", whole_plot_formula, " * ", sub_plot_formula, " * ", sub_sub_plot_formula, " + (1 | block) + (1 | block:", whole_plot_formula, ") + (1 | block:", whole_plot_formula, ":", sub_plot_formula, ")")
     warnings_vec <- c(
       warnings_vec,
       "Split-Split-Plot has THREE distinct error variances (Error A, Error B, Error C). Standard ANOVA fails if errors are pooled."
@@ -142,8 +172,8 @@ plan_experiment <- function(setting = c("greenhouse", "field", "growth_chamber",
       "It is applied to whole plots (Error A), while '", sub_plot_factor, "' is randomized as sub-plots within whole plots (Error B)."
     )
     blocking_advice <- "Each greenhouse table or chamber group acts as a Block containing both whole-plot levels. Individual pots inside act as sub-plots."
-    formula_aov_text <- paste0("aov(response ~ block + ", whole_plot_factor, " * ", sub_plot_factor, " + Error(block/", whole_plot_factor, "))")
-    formula_lmm_text <- paste0("response ~ ", formula_fixed, " + (1 | block) + (1 | block:", whole_plot_factor, ")")
+    formula_aov_text <- paste0("aov(response ~ block + ", whole_plot_formula, " * ", sub_plot_formula, " + Error(block/", whole_plot_formula, "))")
+    formula_lmm_text <- paste0("response ~ ", formula_fixed, " + (1 | block) + (1 | block:", whole_plot_formula, ")")
     warnings_vec <- c(
       warnings_vec,
       "RIGOROUS RULE: Do NOT use Split-Plot merely because you have 2 factors! If both factors can be randomized independently pot-by-pot, you MUST use a standard Factorial DBCA (RCBD), which is statistically more powerful for the main factor.",
@@ -260,17 +290,17 @@ print.agri_plan_recommendation <- function(x, ...) {
   cat(paste0("  ", x$decision_criteria, "\n\n"))
   
   cat(.section_box("2. Statistical Modeling Strategy (Classical ANOVA vs. Mixed Models)"))
-  cat(paste0("  • Recommended Paradigm: ", x$analysis_paradigm, "\n"))
-  cat(paste0("  • Classical ANOVA Form: ", x$formula_classical_anova, "\n"))
-  cat(paste0("  • Mixed Model Form (LMM): ", x$formula_mixed_model, "\n\n"))
+  cat(paste0("  - Recommended Paradigm: ", x$analysis_paradigm, "\n"))
+  cat(paste0("  - Classical ANOVA Form: ", x$formula_classical_anova, "\n"))
+  cat(paste0("  - Mixed Model Form (LMM): ", x$formula_mixed_model, "\n\n"))
   
   cat(.section_box("3. Practical Layout & Replication Protocol"))
-  cat(paste0("  • ", x$blocking_strategy, "\n"))
-  cat(paste0("  • Minimum Replications (b/r) : >= ", x$min_replications, " replicates (ensuring Error df >= 12)\n"))
-  cat(paste0("  • Total Experimental Units   : ", x$total_experimental_units, " pots / plots\n\n"))
+  cat(paste0("  - ", x$blocking_strategy, "\n"))
+  cat(paste0("  - Minimum Replications (b/r) : >= ", x$min_replications, " replicates (ensuring Error df >= 12)\n"))
+  cat(paste0("  - Total Experimental Units   : ", x$total_experimental_units, " pots / plots\n\n"))
   
   if (length(x$critical_warnings) > 0) {
-    cat(.section_box("⚠ Methodological Warnings & Common Pitfalls"))
+    cat(.section_box("[WARN] Methodological Warnings & Common Pitfalls"))
     for (w in x$critical_warnings) {
       cat(paste0("  [!] ", w, "\n"))
     }

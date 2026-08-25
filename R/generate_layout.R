@@ -44,13 +44,46 @@ generate_layout <- function(design = c("RCBD", "CRD", "Split-Plot", "Split-Split
                             output_csv = NULL) {
   
   design <- match.arg(design)
-  
-  if (!is.null(seed)) {
-    set.seed(seed)
-  }
-  
+
   if (length(treatments) == 0) {
     stop("Provide at least one treatment factor with levels in 'treatments' list.", call. = FALSE)
+  }
+
+  .validate_name_vector(names(treatments), "treatments", allow_null = FALSE)
+  if (any(vapply(treatments, function(x) is.null(x) || length(x) == 0L, logical(1)))) {
+    stop("Each treatment factor must contain at least one level.", call. = FALSE)
+  }
+  if (any(vapply(treatments, function(x) anyNA(x) || anyDuplicated(as.character(x)), logical(1)))) {
+    stop("Treatment levels must be non-missing and unique within each factor.", call. = FALSE)
+  }
+  replications_int <- suppressWarnings(as.integer(replications))
+  if (length(replications) != 1L || !is.numeric(replications) ||
+      !is.finite(replications) || is.na(replications_int) || replications < 1 || replications != replications_int) {
+    stop("'replications' must be one positive integer.", call. = FALSE)
+  }
+  replications <- replications_int
+
+  if (!is.null(seed)) {
+    seed_int <- suppressWarnings(as.integer(seed))
+    if (length(seed) != 1L || !is.numeric(seed) || !is.finite(seed) ||
+        is.na(seed_int) || seed != seed_int) {
+      stop("'seed' must be one finite integer.", call. = FALSE)
+    }
+    had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    old_seed <- if (had_seed) get(".Random.seed", envir = .GlobalEnv) else NULL
+    on.exit({
+      if (had_seed) {
+        assign(".Random.seed", old_seed, envir = .GlobalEnv)
+      } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+        rm(".Random.seed", envir = .GlobalEnv)
+      }
+    }, add = TRUE)
+    set.seed(seed_int)
+  }
+
+  if (!is.null(output_csv) && (length(output_csv) != 1L || !is.character(output_csv) ||
+                               is.na(output_csv) || !nzchar(output_csv))) {
+    stop("'output_csv' must be one non-empty character path or NULL.", call. = FALSE)
   }
   
   df_res <- NULL
@@ -231,7 +264,7 @@ print.agri_layout <- function(x, ...) {
   cat("\n")
   
   cat(.section_box("First 15 Randomized Planting Units (Preview)"))
-  print(head(x$layout_table, 15), row.names = FALSE)
+  print(utils::head(x$layout_table, 15), row.names = FALSE)
   if (nrow(x$layout_table) > 15) {
     cat(paste0("  ... [Total: ", nrow(x$layout_table), " pots/plots. Access full data with '$layout_table']\n"))
   }
@@ -294,9 +327,9 @@ plot.agri_layout <- function(x, ...) {
       ) +
       ggplot2::scale_fill_brewer(palette = "Set3") +
       ggplot2::labs(
-        title = paste0("🌿 Croquis Espacial 2D del Ensayo en Invernadero / Campo (", x$design, ")"),
+        title = paste0("Croquis Espacial 2D del Ensayo en Invernadero / Campo (", x$design, ")"),
         subtitle = paste0("Cada fila representa una Mesa / Bloque independiente; cada casilla es una Maceta / Unidad Experimental (Plot ID + Tratamiento)"),
-        x = "Posición de la Maceta en la Mesa (Columna)",
+        x = "Posicion de la Maceta en la Mesa (Columna)",
         y = "Mesa de Invernadero / Bloque",
         fill = fill_col_name
       ) +
@@ -330,10 +363,10 @@ plot.agri_layout <- function(x, ...) {
       ggplot2::geom_text(ggplot2::aes(label = .data$Unit_Label), size = 3.2, fontface = "bold", color = "#111827") +
       ggplot2::scale_fill_brewer(palette = "Set3") +
       ggplot2::labs(
-        title = "🌿 Croquis Espacial 2D: Diseño Completamente al Azar (DCA / CRD)",
-        subtitle = "Cámara de cultivo / Espacio homogéneo sin bloques; distribución 100% aleatoria de macetas / unidades",
-        x = "Columna en Cámara",
-        y = "Fila en Cámara",
+        title = "Croquis Espacial 2D: Diseno Completamente al Azar (DCA / CRD)",
+        subtitle = "Camara de cultivo / Espacio homogeneo sin bloques; distribucion 100% aleatoria de macetas / unidades",
+        x = "Columna en Camara",
+        y = "Fila en Camara",
         fill = trt_names[1]
       ) +
       ggplot2::theme_minimal(base_size = 13) +

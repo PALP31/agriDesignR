@@ -70,6 +70,7 @@ suggest_model <- function(design = NULL,
                           family = "auto") {
   
   block_as <- match.arg(block_as)
+  family <- match.arg(family, c("auto", "gaussian", "poisson", "nbinom2", "gamma", "beta", "binomial"))
   
   # --- 1. Resolve Design Check Object ---
   if (is.null(design)) {
@@ -99,9 +100,10 @@ suggest_model <- function(design = NULL,
   resp_audit <- design$response_audit
   suggested_fam <- if (family == "auto") {
     if (isTRUE(resp_audit$is_binary)) "binomial"
-    else if (isTRUE(resp_audit$is_proportion)) "beta"
-    else if (isTRUE(resp_audit$is_integer_like) && max(resp_audit$n_total, na.rm = TRUE) > 10 && resp_audit$pct_zeros > 20) "nbinom2"
-    else if (isTRUE(resp_audit$is_integer_like) && max(resp_audit$n_total, na.rm = TRUE) > 10) "poisson"
+    else if (isTRUE(resp_audit$is_proportion) && !isTRUE(resp_audit$has_proportion_boundary)) "beta"
+    else if (isTRUE(resp_audit$is_proportion)) "gaussian"
+    else if (isTRUE(resp_audit$is_integer_like) && isTRUE(resp_audit$n_unique > 1L) && isTRUE(resp_audit$max_value > 10) && resp_audit$pct_zeros > 20) "nbinom2"
+    else if (isTRUE(resp_audit$is_integer_like) && isTRUE(resp_audit$n_unique > 1L) && isTRUE(resp_audit$max_value > 10)) "poisson"
     else if (!isTRUE(resp_audit$has_negatives) && !is.na(resp_audit$skewness) && resp_audit$skewness > 1.5) "gamma"
     else "gaussian"
   } else {
@@ -112,34 +114,35 @@ suggest_model <- function(design = NULL,
   
   # --- 2. Build Fixed Effects Term ---
   fixed_terms <- character(0)
+  q_name <- .quote_formula_name
   
   # Treatment Factors
   if (!is.null(specs$main_plot) && !is.null(specs$sub_plot)) {
     if (!is.null(specs$sub_sub_plot)) {
-      fixed_terms <- c(fixed_terms, paste0(specs$main_plot, " * ", specs$sub_plot, " * ", specs$sub_sub_plot))
+      fixed_terms <- c(fixed_terms, paste(q_name(specs$main_plot), q_name(specs$sub_plot), q_name(specs$sub_sub_plot), sep = " * "))
     } else {
-      fixed_terms <- c(fixed_terms, paste0(specs$main_plot, " * ", specs$sub_plot))
+      fixed_terms <- c(fixed_terms, paste(q_name(specs$main_plot), q_name(specs$sub_plot), sep = " * "))
     }
   } else if (!is.null(specs$treatment)) {
     if (length(specs$treatment) == 1) {
-      fixed_terms <- c(fixed_terms, specs$treatment[1])
+      fixed_terms <- c(fixed_terms, q_name(specs$treatment[1]))
     } else {
-      fixed_terms <- c(fixed_terms, paste(specs$treatment, collapse = " * "))
+      fixed_terms <- c(fixed_terms, paste(q_name(specs$treatment), collapse = " * "))
     }
   }
   
   # Repeated measures time interaction
   if (!is.null(specs$time)) {
     if (length(fixed_terms) > 0) {
-      fixed_terms[1] <- paste0("(", fixed_terms[1], ") * ", specs$time)
+      fixed_terms[1] <- paste0("(", fixed_terms[1], ") * ", q_name(specs$time))
     } else {
-      fixed_terms <- c(fixed_terms, specs$time)
+      fixed_terms <- c(fixed_terms, q_name(specs$time))
     }
   }
   
   # Covariates
   if (!is.null(specs$covariates) && length(specs$covariates) > 0) {
-    fixed_terms <- c(fixed_terms, paste(specs$covariates, collapse = " + "))
+    fixed_terms <- c(fixed_terms, paste(q_name(specs$covariates), collapse = " + "))
   }
   
   # Resolve Block as Fixed or Random
@@ -154,10 +157,11 @@ suggest_model <- function(design = NULL,
   }
   
   if (treat_block_as_fixed && !is.null(specs$block)) {
-    fixed_terms <- c(specs$block, fixed_terms)
+    fixed_terms <- c(q_name(specs$block), fixed_terms)
   }
   
-  fixed_formula_str <- paste0(resp_var, " ~ ", paste(fixed_terms, collapse = " + "))
+  fixed_formula <- .build_formula(resp_var, fixed_terms)
+  fixed_formula_str <- paste(deparse(fixed_formula), collapse = " ")
   
   # --- 3. Build Random Effects Term and Engine Calls ---
   random_terms_lme4 <- character(0)
@@ -168,18 +172,32 @@ suggest_model <- function(design = NULL,
   # Classical ANOVA call synthesis
   call_aov_str <- ""
   if (!is.null(specs$main_plot) && !is.null(specs$sub_plot)) {
-    call_aov_str <- paste0("stats::aov(", resp_var, " ~ ", if (!is.null(specs$block)) paste0(specs$block, " + ") else "", specs$main_plot, " * ", specs$sub_plot, if (!is.null(specs$block)) paste0(" + Error(", specs$block, "/", specs$main_plot, ")") else "", ", data = ", data_name, ")")
+    call_aov_str <- paste0(
+      "stats::aov(", q_name(resp_var), " ~ ",
+      if (!is.null(specs$block)) paste0(q_name(specs$block), " + ") else "",
+      q_name(specs$main_plot), " * ", q_name(specs$sub_plot),
+      if (!is.null(specs$block)) paste0(" + Error(", q_name(specs$block), "/", q_name(specs$main_plot), ")") else "",
+      ", data = ", data_name, ")"
+    )
   } else if (!is.null(specs$block)) {
-    call_aov_str <- paste0("stats::aov(", resp_var, " ~ ", specs$block, " + ", if (length(specs$treatment) > 1) paste(specs$treatment, collapse = " * ") else specs$treatment[1], ", data = ", data_name, ")")
+    call_aov_str <- paste0(
+      "stats::aov(", q_name(resp_var), " ~ ", q_name(specs$block), " + ",
+      if (length(specs$treatment) > 1) paste(q_name(specs$treatment), collapse = " * ") else q_name(specs$treatment[1]),
+      ", data = ", data_name, ")"
+    )
   } else {
-    call_aov_str <- paste0("stats::aov(", resp_var, " ~ ", if (length(specs$treatment) > 1) paste(specs$treatment, collapse = " * ") else specs$treatment[1], ", data = ", data_name, ")")
+    call_aov_str <- paste0(
+      "stats::aov(", q_name(resp_var), " ~ ",
+      if (length(specs$treatment) > 1) paste(q_name(specs$treatment), collapse = " * ") else q_name(specs$treatment[1]),
+      ", data = ", data_name, ")"
+    )
   }
   
   # Split-plot Random Structure
   if (!is.null(specs$main_plot) && !is.null(specs$sub_plot)) {
     if (!is.null(specs$block)) {
-      random_terms_lme4 <- c(random_terms_lme4, paste0("(1 | ", specs$block, ")"), paste0("(1 | ", specs$block, ":", specs$main_plot, ")"))
-      random_terms_nlme <- c(random_terms_nlme, paste0("~ 1 | ", specs$block, "/", specs$main_plot))
+      random_terms_lme4 <- c(random_terms_lme4, paste0("(1 | ", q_name(specs$block), ")"), paste0("(1 | ", q_name(specs$block), ":", q_name(specs$main_plot), ")"))
+      random_terms_nlme <- c(random_terms_nlme, paste0("~ 1 | ", q_name(specs$block), "/", q_name(specs$main_plot)))
       
       justification_steps <- c(
         justification_steps,
@@ -187,8 +205,8 @@ suggest_model <- function(design = NULL,
       )
     }
   } else if (!is.null(specs$block) && !treat_block_as_fixed) {
-    random_terms_lme4 <- c(random_terms_lme4, paste0("(1 | ", specs$block, ")"))
-    random_terms_nlme <- c(random_terms_nlme, paste0("~ 1 | ", specs$block))
+    random_terms_lme4 <- c(random_terms_lme4, paste0("(1 | ", q_name(specs$block), ")"))
+    random_terms_nlme <- c(random_terms_nlme, paste0("~ 1 | ", q_name(specs$block)))
     justification_steps <- c(
       justification_steps,
       paste0("Random Block Effect: Blocks ('", specs$block, "') are treated as random draws from an environmental distribution with (1 | ", specs$block, ").")
@@ -202,8 +220,8 @@ suggest_model <- function(design = NULL,
   
   # Repeated Measures Random Structure
   if (!is.null(specs$time) && !is.null(specs$subject)) {
-    random_terms_lme4 <- c(random_terms_lme4, paste0("(1 | ", specs$subject, ")"))
-    random_terms_nlme <- c(random_terms_nlme, paste0("~ 1 | ", specs$subject))
+    random_terms_lme4 <- c(random_terms_lme4, paste0("(1 | ", q_name(specs$subject), ")"))
+    random_terms_nlme <- c(random_terms_nlme, paste0("~ 1 | ", q_name(specs$subject)))
     justification_steps <- c(
       justification_steps,
       paste0("Repeated Measures: Subject identifier '", specs$subject, "' accounts for within-subject correlation over time with (1 | ", specs$subject, ").")
@@ -232,7 +250,7 @@ suggest_model <- function(design = NULL,
   
   # --- 4. Synthesize Executable Code Calls ---
   if (has_random) {
-    full_lme4_formula <- paste0(fixed_formula_str, " + ", paste(random_terms_lme4, collapse = " + "))
+    full_lme4_formula <- paste(deparse(.build_formula(resp_var, fixed_terms, random_terms_lme4)), collapse = " ")
     
     if (is_glmm) {
       call_lme4_str <- paste0("lme4::glmer(", full_lme4_formula, ", data = ", data_name, ", family = ", suggested_fam, ")")
@@ -265,19 +283,19 @@ suggest_model <- function(design = NULL,
   }
   
   paradigm_guide <- paste0(
-    "• WHEN TO USE CLASSICAL ANOVA (aov / lm): When data are balanced, blocks are treated as fixed environmental controls, and standard F-tests are required for agronomy thesis/paper tables.\n",
-    "• WHEN TO USE MIXED MODELS (lme4): When data have missing plots/unbalance, hierarchical whole-plot nesting (Split-Plot), random block sampling, or non-Gaussian count/proportion distributions."
+    "- WHEN TO USE CLASSICAL ANOVA (aov / lm): When data are balanced, blocks are treated as fixed environmental controls, and standard F-tests are required for agronomy thesis/paper tables.\n",
+    "- WHEN TO USE MIXED MODELS (lme4): When data have missing plots/unbalance, hierarchical whole-plot nesting (Split-Plot), random block sampling, or non-Gaussian count/proportion distributions."
   )
   
   code_snippet_full <- paste0(
     "# ------------------------------------------------------------\n",
-    "# Opción A: ANOVA Clásico Tradicional (stats::aov / lm)\n",
+    "# Option A: Classical ANOVA (stats::aov / lm)\n",
     "# ------------------------------------------------------------\n",
     "fit_aov <- ", call_aov_str, "\n",
     "summary(fit_aov)\n",
-    "TukeyHSD(fit_aov) # Comparaciones clásicas de Tukey\n\n",
+    "TukeyHSD(fit_aov) # Classical Tukey comparisons\n\n",
     "# ------------------------------------------------------------\n",
-    "# Opción B: Modelo Lineal Mixto (lme4 / Kenward-Roger)\n",
+    "# Option B: Linear Mixed Model (lme4 / Kenward-Roger)\n",
     "# ------------------------------------------------------------\n",
     "fit_lmm <- ", call_lme4_str, "\n",
     "car::Anova(fit_lmm, type = 'III', test.statistic = 'F')\n",
@@ -290,7 +308,7 @@ suggest_model <- function(design = NULL,
       model_class = model_class,
       recommended_engine = recommended_engine,
       suggested_family = suggested_fam,
-      fixed_formula = stats::as.formula(fixed_formula_str),
+      fixed_formula = fixed_formula,
       fixed_formula_str = fixed_formula_str,
       random_formula = if (has_random) paste(random_terms_lme4, collapse = " + ") else NULL,
       random_formula_lme4 = if (has_random) paste(random_terms_lme4, collapse = " + ") else NULL,

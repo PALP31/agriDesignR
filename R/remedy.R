@@ -160,7 +160,7 @@ remedy <- function(fit,
     
   } else if (chosen_method == "varIdent") {
     primary_trt <- if (length(trts) >= 1) trts[1] else names(data_df)[2]
-    var_form <- stats::as.formula(paste0("~ 1 | ", primary_trt))
+    var_form <- .build_nlme_random_formula(primary_trt)
     weights_spec <- nlme::varIdent(form = var_form)
     
     remedy_desc <- paste0("Heterogeneous Variance Modeling per group '", primary_trt, "' via nlme (weights = varIdent)")
@@ -304,9 +304,9 @@ remedy <- function(fit,
   )
   
   verdict_msg <- if (remedied_fit$assumptions$overall_status == "ALL_ASSUMPTIONS_SATISFIED") {
-    "[✓] REMEDY SUCCESSFUL: Statistical violations were successfully resolved. The remedied model meets all classical and mixed-model assumptions."
+    "[OK] REMEDY SUCCESSFUL: Statistical violations were successfully resolved. The remedied model meets all classical and mixed-model assumptions."
   } else if (remedied_fit$assumptions$overall_status == "ACCEPTABLE_WITH_CAUTIONS") {
-    "[✓] REMEDY SUBSTANTIALLY IMPROVED: Residual metrics improved significantly and are now well within acceptable limits for robust inference."
+    "[OK] REMEDY SUBSTANTIALLY IMPROVED: Residual metrics improved significantly and are now well within acceptable limits for robust inference."
   } else {
     "[!] PARTIAL IMPROVEMENT: Model violations were attenuated but not fully eliminated. Consider combining transformation with varIdent or adopting a non-parametric model."
   }

@@ -1,0 +1,52 @@
+name: Bug report
+description: Report reproducible software behavior that differs from the documentation.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first. Remove confidential data before sharing examples.
+  - type: input
+    id: version
+    attributes:
+      label: agriDesignR version
+      description: Output of `packageVersion("agriDesignR")`.
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: input
+    id: r-version
+    attributes:
+      label: R version and operating system
+      placeholder: R 4.4.1 on Ubuntu 24.04
+    validations:
+      required: true
+  - type: textarea
+    id: reproducible-example
+    attributes:
+      label: Reproducible example
+      description: Include the smallest code and simulated or public data needed to reproduce the problem.
+      render: r
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the complete error or warning message.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Experimental context
+      description: Describe design, treatments, blocks, response type, and relevant missingness or imbalance.
+    validations:
+      required: false

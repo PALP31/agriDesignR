@@ -4,8 +4,10 @@
 
 <p align="center">
   <a href="https://github.com/PALP31/agriDesignR/releases"><img src="https://img.shields.io/github/v/release/PALP31/agriDesignR?style=flat-square&color=00e5bc&label=Release" alt="Release"></a>
-  <a href="https://github.com/PALP31/agriDesignR"><img src="https://img.shields.io/badge/R-v4.0+-276DC3.svg?style=flat-square&logo=R&logoColor=white" alt="R version"></a>
-  <a href="https://github.com/PALP31/agriDesignR/actions"><img src="https://img.shields.io/badge/Tests-81%20Passing%20(100%25)-2ecc71.svg?style=flat-square" alt="Tests"></a>
+  <a href="https://github.com/PALP31/agriDesignR"><img src="https://img.shields.io/badge/R-v4.1%2B-276DC3.svg?style=flat-square&logo=R&logoColor=white" alt="R version"></a>
+  <a href="https://github.com/PALP31/agriDesignR/actions/workflows/R-CMD-check.yaml"><img src="https://github.com/PALP31/agriDesignR/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a>
+  <a href="https://app.codecov.io/gh/PALP31/agriDesignR"><img src="https://codecov.io/gh/PALP31/agriDesignR/branch/main/graph/badge.svg" alt="Codecov test coverage"></a>
+  <a href="https://palp31.github.io/agriDesignR/"><img src="https://img.shields.io/badge/docs-pkgdown-2c7fb8.svg?style=flat-square" alt="pkgdown documentation"></a>
   <a href="https://github.com/PALP31/agriDesignR/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="License"></a>
   <a href="https://github.com/PALP31/agriDesignR"><img src="https://img.shields.io/badge/Shiny%20GUI-launch__app()-52b788.svg?style=flat-square&logo=RStudio&logoColor=white" alt="Shiny GUI"></a>
   <a href="https://github.com/PALP31/agriDesignR"><img src="https://img.shields.io/badge/Engines-Classical%20ANOVA%20%7C%20lme4%20%7C%20nlme%20%7C%20glmmTMB-00e5bc.svg?style=flat-square" alt="Engines"></a>
@@ -18,6 +20,14 @@
 **Motor Asistido de Decisión, Diagnóstico y Modelos Mixtos para Ciencias Agronómicas y Biológicas**
 
 `agriDesignR` es un paquete de R diseñado para resolver una necesidad crítica en la investigación agrícola, biotecnología vegetal y biología experimental: **cerrar la brecha entre el diseño experimental sobre el papel y la parametrización estadística rigurosa**.
+
+**Documentación:** [guías pkgdown](https://palp31.github.io/agriDesignR/) ·
+[planificación](https://palp31.github.io/agriDesignR/articles/planning.html) ·
+[modelos mixtos](https://palp31.github.io/agriDesignR/articles/mixed-models.html) ·
+[diagnósticos y remedios](https://palp31.github.io/agriDesignR/articles/diagnostics-remedies.html) ·
+[aplicación Shiny](https://palp31.github.io/agriDesignR/articles/shiny.html) ·
+[contribuir](CONTRIBUTING.md) ·
+[reportar un error](https://github.com/PALP31/agriDesignR/issues/new/choose)
 
 A diferencia de paquetes que asumen que el usuario ya conoce de antemano la parametrización matemática exacta (`lme4`, `glmmTMB`, `aov`), `agriDesignR` actúa como un **árbitro metodológico y motor de decisión asistido integral**:
 
@@ -243,6 +253,19 @@ launch_app()
 * **`tomato_rcbd`**: Ensayo DBCA de fertilización nitrogenada en tomate con unidades perdidas y covariable de densidad de plantas.
 * **`maize_repeated`**: Medidas repetidas longitudinales de biomasa en maíz bajo 3 regímenes de riego a lo largo de 5 semanas.
 * **`fungicide_crd`**: Ensayo DCA con variable discreta (conteos) para modelos Poisson y pruebas no paramétricas (Kruskal-Wallis / Dunn).
+
+## Referencias metodológicas
+
+Las decisiones estadísticas deben seguir el diseño y el estimando del estudio.
+`agriDesignR` ofrece automatización auditable, no reemplaza la revisión
+metodológica. Referencias completas están en [`inst/REFERENCES.bib`](inst/REFERENCES.bib):
+
+* Box y Cox, 1964, [An Analysis of Transformations](https://doi.org/10.1111/j.2517-6161.1964.tb00553.x) — transformaciones Box-Cox.
+* Kenward y Roger, 1997, [Small Sample Inference for Fixed Effects from Restricted Maximum Likelihood](https://doi.org/10.2307/2533558) — inferencia de muestra pequeña.
+* Satterthwaite, 1946, [An Approximate Distribution of Estimates of Variance Components](https://doi.org/10.2307/3002019) — grados de libertad aproximados.
+* Cochran y Cox, 1957, *Experimental Designs*, 2nd ed. — diseños bloqueados y eficiencia relativa.
+* Bates et al., 2015, [Fitting Linear Mixed-Effects Models Using lme4](https://doi.org/10.18637/jss.v067.i01) — modelos lineales mixtos.
+* Bolker et al., 2009, [Generalized Linear Mixed Models: A Practical Guide for Ecology and Evolution](https://doi.org/10.1016/j.tree.2008.10.008) — modelos mixtos generalizados.
 
 ---
 

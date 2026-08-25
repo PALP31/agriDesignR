@@ -1,0 +1,112 @@
+---
+title: "Plan an Agricultural Experiment"
+author: "agriDesignR contributors"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Plan an Agricultural Experiment}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4)
+```
+
+```{r}
+library(agriDesignR)
+```
+
+## Start with randomization constraints
+
+Design selection should follow how treatments can be randomized, not only how
+many factors appear in a dataset. `plan_experiment()` records the setting,
+environmental gradients, and physical restrictions on treatment application.
+The recommendation is guidance to review with the study team before the
+experiment begins.
+
+For a homogeneous growth chamber, a completely randomized design (CRD) is a
+reasonable starting point:
+
+```{r crd}
+plan_crd <- plan_experiment(
+  setting = "growth_chamber",
+  treatments = list(fertilizer = c("N0", "N50", "N100", "N150")),
+  spatial_gradients = "none"
+)
+plan_crd$recommended_design
+plan_crd$min_replications
+```
+
+Greenhouse benches usually introduce a spatial gradient. A randomized complete
+block design (RCBD) keeps every treatment combination represented within each
+block:
+
+```{r rcbd}
+plan_rcbd <- plan_experiment(
+  setting = "greenhouse",
+  treatments = list(genotype = paste0("G", 1:5)),
+  spatial_gradients = "table_to_table"
+)
+plan_rcbd$recommended_design
+plan_rcbd$blocking_strategy
+```
+
+Use split-plot only when the first factor cannot be randomized to each
+individual pot or plot. For example, temperature applied to a whole bench is a
+physical restriction, while genotype can still be randomized within that bench:
+
+```{r split-plot}
+plan_split <- plan_experiment(
+  setting = "greenhouse",
+  treatments = list(
+    temperature = c("22C", "36C"),
+    genotype = paste0("G", 1:5)
+  ),
+  whole_plot_factor = "temperature",
+  sub_plot_factor = "genotype",
+  spatial_gradients = "table_to_table"
+)
+plan_split$recommended_design
+plan_split$model_formula_preview
+```
+
+## Generate a reproducible planting map
+
+`generate_layout()` creates plot identifiers, treatment assignments, and block
+positions. Set `seed` in a protocol so allocation can be regenerated and
+audited later. The object keeps the table separately from the plotting method,
+so the same allocation can feed a field sheet and a map.
+
+```{r layout}
+layout_a <- generate_layout(
+  design = "Split-Plot",
+  treatments = list(
+    temperature = c("22C", "36C"),
+    genotype = paste0("G", 1:5)
+  ),
+  replications = 4,
+  seed = 123
+)
+
+utils::head(layout_a$layout_table)
+plot(layout_a)
+```
+
+Regenerating with the same seed gives the same treatment allocation:
+
+```{r reproducibility}
+layout_b <- generate_layout(
+  design = "Split-Plot",
+  treatments = list(
+    temperature = c("22C", "36C"),
+    genotype = paste0("G", 1:5)
+  ),
+  replications = 4,
+  seed = 123
+)
+identical(layout_a$layout_table, layout_b$layout_table)
+```
+
+Before sowing, inspect the table for complete treatment representation in every
+block and preserve the generated CSV or R object with the study protocol.

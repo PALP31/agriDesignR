@@ -1,0 +1,101 @@
+url: https://palp31.github.io/agriDesignR/
+
+template:
+  bootstrap: 5
+  bootswatch: flatly
+  bslib:
+    primary: "#2f6f4e"
+    success: "#52b788"
+    border-radius: 0.5rem
+
+home:
+  title: agriDesignR
+  description: >
+    Assisted experimental design, diagnostics, and mixed-model workflows for
+    agricultural and biological research.
+  links:
+    - text: Report a bug
+      href: https://github.com/PALP31/agriDesignR/issues/new/choose
+    - text: Contributing
+      href: https://github.com/PALP31/agriDesignR/blob/main/CONTRIBUTING.md
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [github]
+  components:
+    articles:
+      text: Guides
+      menu:
+        - text: Plan an experiment
+          href: articles/planning.html
+        - text: Fit mixed models
+          href: articles/mixed-models.html
+        - text: Diagnose and remedy assumptions
+          href: articles/diagnostics-remedies.html
+        - text: Use the Shiny application
+          href: articles/shiny.html
+    github:
+      icon: fab fa-github
+      href: https://github.com/PALP31/agriDesignR
+
+reference:
+  - title: Design and planning
+    contents:
+      - plan_experiment
+      - generate_layout
+      - check_design
+      - suggest_model
+  - title: Model fitting and inference
+    contents:
+      - fit_experiment
+      - agri_posthoc
+      - agri_ranking
+      - calc_design_efficiency
+  - title: Diagnostics, remedies, and reporting
+    contents:
+      - remedy
+      - plot_publication
+      - experiment_report
+  - title: Interactive application
+    contents:
+      - launch_app
+  - title: S3 methods
+    contents:
+      - anova.agri_fitted_model
+      - plot.agri_fitted_model
+      - plot.agri_layout
+      - plot.agri_remedy
+      - print.agri_design_check
+      - print.agri_design_efficiency
+      - print.agri_fitted_model
+      - print.agri_layout
+      - print.agri_plan_recommendation
+      - print.agri_posthoc
+      - print.agri_ranking
+      - print.agri_remedy
+      - print.agri_report
+      - print.agri_suggested_model
+      - summary.agri_fitted_model
+  - title: Example data
+    contents:
+      - fungicide_crd
+      - maize_3way_factorial
+      - maize_repeated
+      - tomato_rcbd
+      - wheat_splitplot
+
+articles:
+  - title: Getting started
+    navbar: Getting started
+    contents:
+      - planning
+  - title: Statistical workflow
+    navbar: Statistical workflow
+    contents:
+      - mixed-models
+      - diagnostics-remedies
+  - title: Interactive workflow
+    navbar: Interactive workflow
+    contents:
+      - shiny

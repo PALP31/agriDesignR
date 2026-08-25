@@ -190,7 +190,7 @@ plot_publication <- function(object,
   }
   
   if (!is.null(facet_var) && facet_var %in% names(plot_data)) {
-    p <- p + ggplot2::facet_wrap(stats::as.formula(paste0("~ ", facet_var)))
+    p <- p + ggplot2::facet_wrap(.build_one_sided_formula(facet_var))
   }
   
   p <- p +
@@ -199,7 +199,7 @@ plot_publication <- function(object,
     ggplot2::labs(
       title = if (!is.null(title)) title else paste0("Treatment Effects: ", paste(trt_cols, collapse = " x ")),
       x = if (!is.null(xlab)) xlab else x_var,
-      y = if (!is.null(ylab)) ylab else paste0("Estimated Mean (± ", if (error_bar == "se") "SE" else "95% CI", ")"),
+      y = if (!is.null(ylab)) ylab else paste0("Estimated Mean (+/- ", if (error_bar == "se") "SE" else "95% CI", ")"),
       fill = group_var,
       color = group_var
     ) +

@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest a focused improvement to the package.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What workflow or research need should this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe inputs, outputs, and compatibility expectations.
+    validations:
+      required: true
+  - type: textarea
+    id: statistical-rationale
+    attributes:
+      label: Statistical rationale or references
+      description: Include methodological references, estimand, and assumptions when the request affects inference.
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
