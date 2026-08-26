@@ -78,7 +78,7 @@ fit_random <- fit_experiment(
 #>   na.action.merMod car
 fit_random$fixed_formula
 #> grain_yield ~ temperature * genotype
-#> <environment: 0x56410b5ce2d8>
+#> <environment: 0x555823775ea8>
 fit_random$random_formula
 #> [1] "(1 | block) + (1 | block:temperature)"
 ```
