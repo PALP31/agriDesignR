@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">agriDesignR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,19 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.2.0" id="agridesignr-020-development">agriDesignR 0.2.0 (development)<a class="anchor" aria-label="anchor" href="#agridesignr-020-development"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.2.1" id="agridesignr-021">agriDesignR 0.2.1<a class="anchor" aria-label="anchor" href="#agridesignr-021"></a></h2>
+<div class="section level3">
+<h3 id="inference-and-post-hoc-enhancements-0-2-1">Inference and post-hoc enhancements<a class="anchor" aria-label="anchor" href="#inference-and-post-hoc-enhancements-0-2-1"></a></h3>
+<ul><li>Correct treatment and covariate role resolution: continuous covariates (e.g. <code>plant_density</code>, <code>initial_height</code>) are strictly isolated from post-hoc slicing and grouping.</li>
+<li>Harden Compact Letter Display (CLD) assignment with robust support for overlapping significance groups (e.g. <code>ab</code>, <code>bc</code>) and multcompView alignment.</li>
+<li>Add explicit <code>block_as = c("auto", "fixed", "random")</code> control in <code><a href="../reference/suggest_model.html">suggest_model()</a></code> and model fitting routines.</li>
+<li>Align <code><a href="../reference/plot_publication.html">plot_publication()</a></code> and <code><a href="../reference/experiment_report.html">experiment_report()</a></code> to share identical post-hoc families, adjustment methods, and estimands.</li>
+<li>Improve <code>nlme</code> compatibility for fixed-block models and variance weighting structures.</li>
+<li>Add regression test suites in <code>tests/testthat/test-posthoc-contracts.R</code>.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="agridesignr-020">agriDesignR 0.2.0<a class="anchor" aria-label="anchor" href="#agridesignr-020"></a></h2>
 <div class="section level3">
 <h3 id="quality-and-reproducibility-0-2-0">Quality and reproducibility<a class="anchor" aria-label="anchor" href="#quality-and-reproducibility-0-2-0"></a></h3>
 <ul><li>Add continuous integration checks with <code>R CMD check --as-cran</code> on Linux, macOS, and Windows, including release, previous-release, and development R.</li>
