@@ -17,6 +17,9 @@
 #' @param time Optional character string for repeated measures time factor.
 #' @param subject Optional character string for repeated measures subject/pot factor.
 #' @param covariates Optional character vector of continuous baseline covariates.
+#' @param block_as Character string specifying how to treat the block factor:
+#'   "auto" (default: fixed when fewer than five blocks, otherwise random),
+#'   "random" (force \code{(1 | block)}), or "fixed" (force a fixed block term).
 #' @param engine Character string specifying the modeling engine:
 #'   `"auto"` (default: selects optimal engine based on design and family),
 #'   `"lme4"` (via \code{lmerTest::lmer} or \code{lme4::glmer}),
@@ -77,8 +80,11 @@ fit_experiment <- function(object = NULL,
                            weights = NULL,
                            correlation = NULL,
                            na.action = stats::na.omit,
-                           ...) {
+                           ...,
+                           block_as = c("auto", "random", "fixed")) {
   
+  block_as_missing <- missing(block_as)
+  block_as <- if (block_as_missing) NULL else match.arg(block_as)
   engine <- match.arg(engine)
   if (engine == "lm") engine <- "base"
   df_method <- match.arg(df_method)
@@ -91,7 +97,11 @@ fit_experiment <- function(object = NULL,
   if (inherits(object, "agri_suggested_model")) {
     suggested <- object
   } else if (inherits(object, "agri_design_check")) {
-    suggested <- suggest_model(design = object, family = family)
+    suggested <- suggest_model(
+      design = object,
+      family = family,
+      block_as = if (is.null(block_as)) "auto" else block_as
+    )
     if (is.null(raw_data) && exists(object$data_name, envir = parent.frame())) {
       raw_data <- get(object$data_name, envir = parent.frame())
     }
@@ -111,11 +121,36 @@ fit_experiment <- function(object = NULL,
       subject = subject,
       covariates = covariates
     )
-    suggested <- suggest_model(design = diag, family = family)
+    suggested <- suggest_model(
+      design = diag,
+      family = family,
+      block_as = if (is.null(block_as)) "auto" else block_as
+    )
   }
   
   if (is.null(raw_data)) {
     stop("Data frame must be explicitly provided to 'fit_experiment' via the 'data' argument.", call. = FALSE)
+  }
+
+  suggested_block_as <- if (!is.null(suggested$block_as)) suggested$block_as else "auto"
+  if (is.null(block_as)) block_as <- suggested_block_as
+  if (inherits(object, "agri_suggested_model") &&
+      !identical(block_as, suggested_block_as)) {
+    object_specs <- suggested$input_specs
+    object_response <- if (!is.null(response)) response else all.vars(suggested$fixed_formula)[1L]
+    object_diag <- check_design(
+      data = raw_data,
+      response = object_response,
+      treatment = object_specs$treatment,
+      block = object_specs$block,
+      main_plot = object_specs$main_plot,
+      sub_plot = object_specs$sub_plot,
+      sub_sub_plot = object_specs$sub_sub_plot,
+      time = object_specs$time,
+      subject = object_specs$subject,
+      covariates = object_specs$covariates
+    )
+    suggested <- suggest_model(object_diag, family = family, block_as = block_as)
   }
 
   # Reuse specifications carried by suggested objects when explicit arguments
@@ -146,11 +181,28 @@ fit_experiment <- function(object = NULL,
   if (all(is.na(raw_data[[response]]))) {
     stop("Response variable '", response, "' contains no observed values.", call. = FALSE)
   }
+
+  if (identical(block_as, "random") && !is.null(block)) {
+    n_block_levels <- length(unique(stats::na.omit(raw_data[[block]])))
+    if (n_block_levels < 5L) {
+      warning(
+        "Random block effect requested with ", n_block_levels,
+        " levels; variance estimates may be unstable or singular.",
+        call. = FALSE
+      )
+    }
+  }
   
   # Determine effective engine
   chosen_engine <- if (engine == "auto") suggested$recommended_engine else engine
   if (chosen_engine == "base" && !is.null(suggested$random_formula_lme4) && engine == "auto") {
     chosen_engine <- "lme4"
+  }
+  if (identical(block_as, "random") && chosen_engine %in% c("base", "nonparametric")) {
+    stop(
+      "A random block effect requires a mixed-model engine; use engine = 'lme4', 'nlme', or 'glmmTMB'.",
+      call. = FALSE
+    )
   }
   
   # Determine distribution family
@@ -266,27 +318,53 @@ fit_experiment <- function(object = NULL,
       stop("nlme::lme only supports Gaussian errors. Use 'engine = \"glmmTMB\"' or 'engine = \"lme4\"' for non-Gaussian families.", call. = FALSE)
     }
     fixed_form <- suggested$fixed_formula
-    
-    ran_spec <- if (!is.null(suggested$random_formula_lme4) && nchar(suggested$random_formula_lme4) > 0) {
-      if (!is.null(specs$block) && !is.null(specs$main_plot) && !is.null(specs$sub_plot)) {
-        .build_nlme_random_formula(specs$block, specs$main_plot)
-      } else if (!is.null(specs$block)) {
-        .build_nlme_random_formula(specs$block)
+
+    # nlme requires a grouping factor column for each random intercept.  A
+    # fixed block plus a random whole-plot error (block:main_plot) therefore
+    # uses a temporary interaction column instead of silently adding a random
+    # block intercept through the nested `block/main_plot` shorthand.
+    model_data <- raw_data
+    ran_spec <- NULL
+    if (!is.null(suggested$random_formula_lme4) && nchar(suggested$random_formula_lme4) > 0) {
+      if (identical(block_as, "fixed") &&
+          !is.null(specs$block) && !is.null(specs$main_plot) && !is.null(specs$sub_plot)) {
+        interaction_name <- ".agri_block_main_plot"
+        while (interaction_name %in% names(model_data)) {
+          interaction_name <- paste0(interaction_name, "_")
+        }
+        model_data[[interaction_name]] <- interaction(
+          model_data[[specs$block]],
+          model_data[[specs$main_plot]],
+          drop = TRUE,
+          lex.order = TRUE
+        )
+        ran_spec <- .build_nlme_random_formula(interaction_name)
+      } else if (!is.null(specs$block) &&
+                 (identical(block_as, "random") ||
+                  (identical(block_as, "auto") && !is.null(specs$main_plot)))) {
+        ran_spec <- .build_nlme_random_formula(specs$block, specs$main_plot)
+      } else if (!is.null(specs$block) && !identical(block_as, "fixed")) {
+        ran_spec <- .build_nlme_random_formula(specs$block)
       } else if (!is.null(specs$subject) && !is.null(specs$time)) {
-        .build_nlme_random_formula(specs$subject)
+        ran_spec <- .build_nlme_random_formula(specs$subject)
       } else {
         stop("The suggested random-effects structure cannot be translated to nlme with the supplied factor specifications.", call. = FALSE)
       }
-    } else {
-      NULL
     }
     
     nlme_method <- if (reml) "REML" else "ML"
     if (!is.null(ran_spec)) {
-      fitted_mod <- nlme::lme(fixed_form, random = ran_spec, data = raw_data, method = nlme_method, weights = weights, correlation = correlation, na.action = na.action, ...)
+      fitted_mod <- nlme::lme(fixed_form, random = ran_spec, data = model_data, method = nlme_method, weights = weights, correlation = correlation, na.action = na.action, ...)
     } else {
-      fitted_mod <- nlme::gls(fixed_form, data = raw_data, method = nlme_method, weights = weights, correlation = correlation, na.action = na.action, ...)
+      fitted_mod <- nlme::gls(fixed_form, data = model_data, method = nlme_method, weights = weights, correlation = correlation, na.action = na.action, ...)
     }
+    # Keep literal arguments in the model call.  Otherwise emmeans may later
+    # evaluate the fitting function's local symbols (`weights`, `correlation`)
+    # as unrelated functions after fit_experiment() has returned.
+    fitted_mod$call$fixed <- fixed_form
+    fitted_mod$call$weights <- weights
+    fitted_mod$call$correlation <- correlation
+    fitted_mod$call$method <- nlme_method
     used_call <- paste0("nlme::lme(", deparse(fixed_form), ", data = df, method = '", nlme_method, "')")
     
   } else if (chosen_engine == "glmmTMB") {
@@ -342,8 +420,8 @@ fit_experiment <- function(object = NULL,
   }
   
   # --- 4. Audit Assumptions ---
-  all_vars <- all.vars(suggested$fixed_formula)[-1]
-  trts_only <- all_vars[!grepl("block|replicate|pot|subject", all_vars, ignore.case = TRUE)]
+  specs <- suggested$input_specs
+  trts_only <- .resolve_treatment_factors(specs)
   
   assump <- if (chosen_engine != "nonparametric") {
     .audit_model_assumptions(
@@ -368,6 +446,7 @@ fit_experiment <- function(object = NULL,
       design_type = suggested$design_type,
       model_class = if (chosen_engine == "nonparametric") "Non-Parametric Rank Model" else suggested$model_class,
       family = fam_str,
+      block_as = block_as,
       anova_table = anova_tab,
       assumptions = assump,
       df_method = if (chosen_engine == "lme4" && fam_str == "gaussian") df_method else "Standard",
@@ -375,6 +454,7 @@ fit_experiment <- function(object = NULL,
       random_formula = suggested$random_formula_lme4,
       call_string = used_call,
       treatment_factors = trts_only,
+      covariates = covariates,
       data = raw_data,
       input_specs = list(
         treatment = treatment,
@@ -384,7 +464,8 @@ fit_experiment <- function(object = NULL,
         sub_sub_plot = sub_sub_plot,
         time = time,
         subject = subject,
-        covariates = covariates
+        covariates = covariates,
+        block_as = block_as
       )
     ),
     class = c("agri_fitted_model", "list")

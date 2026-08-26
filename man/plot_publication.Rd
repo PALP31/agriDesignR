@@ -14,7 +14,13 @@ plot_publication(
   facet_var = NULL,
   title = NULL,
   xlab = NULL,
-  ylab = NULL
+  ylab = NULL,
+  posthoc = NULL,
+  trt = NULL,
+  by = NULL,
+  posthoc_method = c("tukey", "lsd", "duncan", "scheffe", "bonferroni", "dunn"),
+  posthoc_adjust = NULL,
+  posthoc_alpha = 0.05
 )
 }
 \arguments{
@@ -37,6 +43,21 @@ plot_publication(
 \item{xlab}{Optional X-axis title.}
 
 \item{ylab}{Optional Y-axis title.}
+
+\item{posthoc}{Optional `"agri_posthoc"` object. If supplied, its estimates
+and grouping letters are used without recomputation.}
+
+\item{trt}{Optional treatment factor(s) passed to \code{\link{agri_posthoc}}
+when `object` is a fitted model.}
+
+\item{by}{Optional conditioning factor(s) passed to \code{\link{agri_posthoc}}
+when `object` is a fitted model.}
+
+\item{posthoc_method}{Multiple-comparison method used for automatic letters.}
+
+\item{posthoc_adjust}{Optional p-value adjustment passed to \code{\link{agri_posthoc}}.}
+
+\item{posthoc_alpha}{Significance level used for automatic grouping letters.}
 }
 \value{
 A `ggplot2` plot object that can be further customized or saved with \code{ggplot2::ggsave()}.

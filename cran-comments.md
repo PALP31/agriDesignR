@@ -20,9 +20,8 @@ The clean source tarball was checked with:
 R CMD check --no-manual --as-cran agriDesignR_0.2.0.tar.gz
 ```
 
-Result: **0 errors, 0 warnings, 0 notes** (`Status: OK`). The local run
-disabled remote incoming checks and the system-clock check because the
-isolated build environment cannot reach CRAN/Bioconductor; GitHub Actions
+Result: **0 errors, 0 warnings, 1 NOTE** (`Status: OK`). The only note is
+CRAN's expected “New submission” message for this release. GitHub Actions
 runs the same check with network access on every push and pull request.
 
 ## Downstream dependencies

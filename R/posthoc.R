@@ -58,6 +58,7 @@ agri_posthoc <- function(fit,
   }
   
   method <- match.arg(method)
+  .validate_probability(alpha, "alpha")
   
   # --- 1. Identify Target Factor ---
   target_trt <- trt
@@ -69,15 +70,29 @@ agri_posthoc <- function(fit,
   }
   .validate_name_vector(target_trt, "trt", allow_null = FALSE)
   .validate_name_vector(by, "by")
+  if (length(intersect(target_trt, by)) > 0L) {
+    stop("'trt' and 'by' must contain different factor names.", call. = FALSE)
+  }
   posthoc_vars <- unique(c(target_trt, by))
   missing_posthoc_vars <- setdiff(posthoc_vars, names(fit$data))
   if (length(missing_posthoc_vars) > 0L) {
     stop("Post-hoc factor columns not found in fitted data: ",
          paste(missing_posthoc_vars, collapse = ", "), call. = FALSE)
   }
+  for (factor_name in posthoc_vars) {
+    observed_levels <- unique(fit$data[[factor_name]][!is.na(fit$data[[factor_name]])])
+    if (length(observed_levels) < 2L) {
+      stop("Post-hoc factor '", factor_name,
+           "' must contain at least two observed levels for a comparison.",
+           call. = FALSE)
+    }
+  }
   
   # --- 2. Non-Parametric Post-Hoc (Kruskal-Wallis / Dunn) ---
   if (fit$engine == "nonparametric" || method == "dunn") {
+    if (length(target_trt) != 1L || !is.null(by)) {
+      stop("Non-parametric post-hoc comparisons currently require one treatment factor and no 'by' slices.", call. = FALSE)
+    }
     data_df <- fit$data
     resp_name <- all.vars(fit$fixed_formula)[1]
     grp_col <- as.factor(data_df[[target_trt[1]]])
@@ -91,12 +106,15 @@ agri_posthoc <- function(fit,
     
     p_mat <- pw_res$p.value
     lvls <- levels(grp_col)
-    full_p <- matrix(1, nrow = length(lvls), ncol = length(lvls), dimnames = list(lvls, lvls))
-    for (r in rownames(p_mat)) {
-      for (c in colnames(p_mat)) {
-        if (!is.na(p_mat[r, c])) {
-          full_p[r, c] <- p_mat[r, c]
-          full_p[c, r] <- p_mat[r, c]
+    full_p <- matrix(NA_real_, nrow = length(lvls), ncol = length(lvls), dimnames = list(lvls, lvls))
+    diag(full_p) <- 1
+    if (!is.null(p_mat) && length(p_mat) > 0L) {
+      for (r in rownames(p_mat)) {
+        for (c in colnames(p_mat)) {
+          if (!is.na(p_mat[r, c])) {
+            full_p[r, c] <- p_mat[r, c]
+            full_p[c, r] <- p_mat[r, c]
+          }
         }
       }
     }
@@ -126,6 +144,15 @@ agri_posthoc <- function(fit,
         alpha = alpha,
         factor_name = target_trt[1],
         by_factor = NULL,
+        adjust = if (is.null(adjust)) "holm" else adjust,
+        estimand = "group medians",
+        comparison_family = list(
+          treatment = target_trt,
+          by = NULL,
+          adjust = if (is.null(adjust)) "holm" else adjust,
+          alpha = alpha,
+          estimand = "group medians"
+        ),
         is_nonparametric = TRUE
       ),
       class = c("agri_posthoc", "list")
@@ -143,14 +170,34 @@ agri_posthoc <- function(fit,
       "scheffe" = agricolae::scheffe.test(aov_mod, target_trt[1], alpha = alpha)
     )
     
-    grp_tab <- agri_res$groups
-    grp_tab$Treatment <- rownames(grp_tab)
-    names(grp_tab)[names(grp_tab) == target_trt[1]] <- "Mean"
-    names(grp_tab)[names(grp_tab) == "groups"] <- "Group"
-    
-    means_df <- grp_tab[, c("Treatment", names(grp_tab)[!names(grp_tab) %in% c("Treatment", "Group")]), drop = FALSE]
-    means_df$Group <- grp_tab$Group
-    names(means_df)[1] <- target_trt[1]
+    grp_tab <- as.data.frame(agri_res$groups, stringsAsFactors = FALSE)
+    group_col <- if ("groups" %in% names(grp_tab)) "groups" else "Group"
+    if (!group_col %in% names(grp_tab)) {
+      stop("The classical post-hoc result did not contain compact-letter groups.", call. = FALSE)
+    }
+    mean_candidates <- setdiff(names(grp_tab), group_col)
+    if (length(mean_candidates) == 0L) {
+      stop("The classical post-hoc result did not contain treatment means.", call. = FALSE)
+    }
+    level_names <- rownames(grp_tab)
+    means_df <- data.frame(
+      stringsAsFactors = FALSE,
+      stats::setNames(list(level_names), target_trt[1]),
+      Mean = as.numeric(grp_tab[[mean_candidates[1L]]]),
+      Group = as.character(grp_tab[[group_col]])
+    )
+
+    # agricolae stores standard errors and confidence limits in a separate
+    # means table. Carry them into the common post-hoc contract when present.
+    if (is.data.frame(agri_res$means) && nrow(agri_res$means) > 0L) {
+      info <- agri_res$means[match(level_names, rownames(agri_res$means)), , drop = FALSE]
+      if ("se" %in% names(info)) means_df$SE <- as.numeric(info$se)
+      if ("LCL" %in% names(info)) means_df$lower.CL <- as.numeric(info$LCL)
+      if ("UCL" %in% names(info)) means_df$upper.CL <- as.numeric(info$UCL)
+    }
+    if (is.data.frame(agri_res$statistics) && "Df" %in% names(agri_res$statistics)) {
+      means_df$df <- rep(as.numeric(agri_res$statistics$Df[1L]), nrow(means_df))
+    }
     
     return(structure(
       list(
@@ -160,6 +207,15 @@ agri_posthoc <- function(fit,
         alpha = alpha,
         factor_name = target_trt[1],
         by_factor = NULL,
+        adjust = if (is.null(adjust)) "none" else adjust,
+        estimand = "estimated marginal means",
+        comparison_family = list(
+          treatment = target_trt,
+          by = NULL,
+          adjust = if (is.null(adjust)) "none" else adjust,
+          alpha = alpha,
+          estimand = "estimated marginal means"
+        ),
         is_nonparametric = FALSE
       ),
       class = c("agri_posthoc", "list")
@@ -167,16 +223,6 @@ agri_posthoc <- function(fit,
   }
   
   # --- 4. Robust emmeans Post-Hoc (LMM / GLMM / Multi-Factor / Simple Effects) ---
-  em_emm <- tryCatch({
-    if (is.null(by)) {
-      emmeans::emmeans(fit$model, specs = target_trt, ...)
-    } else {
-      emmeans::emmeans(fit$model, specs = target_trt, by = by, ...)
-    }
-  }, error = function(e) {
-    emmeans::emmeans(fit$model, specs = target_trt[1], ...)
-  })
-  
   adj_method <- if (!is.null(adjust)) {
     adjust
   } else if (method == "tukey") {
@@ -190,91 +236,66 @@ agri_posthoc <- function(fit,
   } else {
     "tukey"
   }
-  
+  if (method == "duncan") {
+    warning(
+      "Duncan's test is only implemented for base ANOVA objects; using Tukey-adjusted emmeans comparisons for this model.",
+      call. = FALSE
+    )
+  }
+  emm_args <- c(
+    list(object = fit$model, specs = target_trt),
+    if (is.null(by)) list() else list(by = by),
+    list(...)
+  )
+  # Models fitted inside fit_experiment use local formula/data symbols.  Pass
+  # the stored data explicitly so emmeans can recover the reference grid for
+  # nlme and other engines even after the fitting call has returned.
+  if (is.null(names(emm_args)) || !"data" %in% names(emm_args)) {
+    emm_args$data <- fit$data
+  }
+  em_emm <- tryCatch({
+    do.call(emmeans::emmeans, emm_args)
+  }, error = function(e) {
+    stop("Unable to compute estimated marginal means for the requested comparison: ",
+         conditionMessage(e), call. = FALSE)
+  })
+
   pairs_res <- emmeans::contrast(em_emm, method = "pairwise", adjust = adj_method)
   pairs_df <- as.data.frame(pairs_res)
   
   emm_df <- as.data.frame(em_emm)
-  
-  # Group assignment by slice if 'by' is provided
-  if (!is.null(by) && all(by %in% names(emm_df))) {
-    # Process slice by slice
-    slice_vars <- by
-    emm_df$Slice_ID <- apply(emm_df[slice_vars], 1, paste, collapse = "_")
-    unique_slices <- unique(emm_df$Slice_ID)
-    
-    emm_df$Group <- ""
-    
-    for (sl in unique_slices) {
-      sl_rows <- which(emm_df$Slice_ID == sl)
-      sl_sub <- emm_df[sl_rows, ]
-      
-      combo_names <- if (length(target_trt) == 1) {
-        as.character(sl_sub[[target_trt[1]]])
-      } else {
-        apply(sl_sub[target_trt], 1, paste, collapse = " ")
-      }
-      
-      means_vec <- if ("emmean" %in% names(sl_sub)) sl_sub$emmean else sl_sub[[ncol(sl_sub)]]
-      names(means_vec) <- combo_names
-      
-      # Filter pairs for this slice
-      p_mat <- matrix(1, nrow = length(combo_names), ncol = length(combo_names), dimnames = list(combo_names, combo_names))
-      
-      # Match slice in pairs_df
-      pairs_sl <- pairs_df
-      for (b_col in slice_vars) {
-        if (b_col %in% names(pairs_sl)) {
-          slice_val <- sl_sub[[b_col]][1]
-          pairs_sl <- pairs_sl[pairs_sl[[b_col]] == slice_val, ]
-        }
-      }
-      
-      if (nrow(pairs_sl) > 0) {
-        for (i in 1:nrow(pairs_sl)) {
-          contrast_str <- as.character(pairs_sl$contrast[i])
-          parts <- strsplit(contrast_str, " - ")[[1]]
-          parts <- gsub("^\\(|\\)$", "", parts)
-          if (length(parts) == 2 && parts[1] %in% combo_names && parts[2] %in% combo_names) {
-            pval <- pairs_sl$p.value[i]
-            p_mat[parts[1], parts[2]] <- pval
-            p_mat[parts[2], parts[1]] <- pval
-          }
-        }
-      }
-      
-      let_sl <- .assign_cld(p_mat, means_vec, alpha = alpha)
-      emm_df$Group[sl_rows] <- let_sl[combo_names]
-    }
-    
-    emm_df$Slice_ID <- NULL
-    
-  } else {
-    # Full multi-factor without slicing
-    combo_names <- if (length(target_trt) == 1) {
-      as.character(emm_df[[target_trt[1]]])
-    } else {
-      apply(emm_df[target_trt], 1, paste, collapse = " ")
-    }
-    
-    means_vec <- if ("emmean" %in% names(emm_df)) emm_df$emmean else emm_df[[ncol(emm_df)]]
-    names(means_vec) <- combo_names
-    
-    p_mat <- matrix(1, nrow = length(combo_names), ncol = length(combo_names), dimnames = list(combo_names, combo_names))
-    for (i in 1:nrow(pairs_df)) {
-      contrast_str <- as.character(pairs_df$contrast[i])
-      parts <- strsplit(contrast_str, " - ")[[1]]
-      parts <- gsub("^\\(|\\)$", "", parts)
-      if (length(parts) == 2 && parts[1] %in% combo_names && parts[2] %in% combo_names) {
-        pval <- pairs_df$p.value[i]
-        p_mat[parts[1], parts[2]] <- pval
-        p_mat[parts[2], parts[1]] <- pval
-      }
-    }
-    
-    letters_vec <- .assign_cld(p_mat, means_vec, alpha = alpha)
-    emm_df$Group <- letters_vec[combo_names]
+  if (!requireNamespace("multcomp", quietly = TRUE)) {
+    stop("Package 'multcomp' is required for compact-letter displays.", call. = FALSE)
   }
+  cld_args <- list(
+    object = em_emm,
+    alpha = alpha,
+    adjust = adj_method,
+    sort = FALSE,
+    Letters = c(letters, LETTERS, ".")
+  )
+  if (!is.null(by)) cld_args$by <- by
+  cld_df <- tryCatch(
+    as.data.frame(do.call(multcomp::cld, cld_args)),
+    error = function(e) {
+      stop("Unable to assign compact-letter groups from structured emmeans results: ",
+           conditionMessage(e), call. = FALSE)
+    }
+  )
+  group_col <- intersect(c(".group", ".signif.set", ".equiv.set"), names(cld_df))[1]
+  key_vars <- unique(c(target_trt, by))
+  if (is.na(group_col) || any(!key_vars %in% names(emm_df)) ||
+      any(!key_vars %in% names(cld_df))) {
+    stop("Unable to align compact-letter groups with estimated marginal means; specify 'trt' and 'by' explicitly.", call. = FALSE)
+  }
+  row_key <- function(df, vars) {
+    do.call(paste, c(lapply(df[vars], as.character), sep = "\u001f"))
+  }
+  cld_idx <- match(row_key(emm_df, key_vars), row_key(cld_df, key_vars))
+  if (anyNA(cld_idx)) {
+    stop("Unable to align compact-letter groups with estimated marginal means; specify 'trt' and 'by' explicitly.", call. = FALSE)
+  }
+  emm_df$Group <- gsub("[[:space:]]+", "", as.character(cld_df[[group_col]][cld_idx]))
   
   structure(
     list(
@@ -284,6 +305,15 @@ agri_posthoc <- function(fit,
       alpha = alpha,
       factor_name = paste(target_trt, collapse = " x "),
       by_factor = by,
+      adjust = adj_method,
+      estimand = "estimated marginal means",
+      comparison_family = list(
+        treatment = target_trt,
+        by = by,
+        adjust = adj_method,
+        alpha = alpha,
+        estimand = "estimated marginal means"
+      ),
       is_nonparametric = FALSE
     ),
     class = c("agri_posthoc", "list")
@@ -299,6 +329,12 @@ print.agri_posthoc <- function(x, ...) {
   cat(paste0("  Factor Evaluated: ", x$factor_name, "\n"))
   if (!is.null(x$by_factor)) {
     cat(paste0("  Simple Effects  : Sliced by '", paste(x$by_factor, collapse = ", "), "'\n"))
+  }
+  if (!is.null(x$adjust)) {
+    cat(paste0("  P-value Adjustment: ", x$adjust, "\n"))
+  }
+  if (!is.null(x$estimand)) {
+    cat(paste0("  Estimand         : ", x$estimand, "\n"))
   }
   cat(paste0("  Significance (alpha): ", x$alpha, "\n\n"))
   
@@ -321,35 +357,38 @@ print.agri_posthoc <- function(x, ...) {
 #' @keywords internal
 #' @noRd
 .assign_cld <- function(p_mat, means, alpha = 0.05) {
+  .validate_probability(alpha, "alpha")
+  if (!is.numeric(means) || is.null(names(means)) || anyNA(means) ||
+      anyDuplicated(names(means))) {
+    stop("'means' must be a named numeric vector without missing or duplicate levels.", call. = FALSE)
+  }
+  p_mat <- as.matrix(p_mat)
+  if (!is.numeric(p_mat)) {
+    stop("Pairwise p-value matrix must be numeric.", call. = FALSE)
+  }
   n <- length(means)
-  sorted_idx <- order(means, decreasing = TRUE)
-  sorted_names <- names(means)[sorted_idx]
-  
-  letters_list <- character(n)
-  names(letters_list) <- sorted_names
-  
-  current_letter_code <- 97 # 'a'
-  
-  for (i in 1:n) {
-    i_name <- sorted_names[i]
-    if (letters_list[i_name] == "") {
-      curr_char <- rawToChar(as.raw(current_letter_code))
-      letters_list[i_name] <- curr_char
-      if (i < n) {
-        for (j in (i + 1):n) {
-          j_name <- sorted_names[j]
-          if (p_mat[i_name, j_name] >= alpha) {
-            letters_list[j_name] <- paste0(letters_list[j_name], curr_char)
-          }
-        }
-      }
-      current_letter_code <- current_letter_code + 1
-    }
+  if (n == 0L || nrow(p_mat) != n || ncol(p_mat) != n ||
+      is.null(rownames(p_mat)) || is.null(colnames(p_mat)) ||
+      !identical(rownames(p_mat), colnames(p_mat)) ||
+      !setequal(rownames(p_mat), names(means))) {
+    stop("Pairwise p-value matrix must be square and named with the same levels as 'means'.", call. = FALSE)
   }
-  
-  for (k in names(letters_list)) {
-    if (letters_list[k] == "") letters_list[k] <- "a"
+  if (any(!is.na(p_mat) & (!is.finite(p_mat) | p_mat < 0 | p_mat > 1))) {
+    stop("Pairwise p-values must be finite numbers between 0 and 1.", call. = FALSE)
   }
-  
-  letters_list[names(means)]
+  off_diag <- !diag(n)
+  if (anyNA(p_mat[off_diag])) {
+    stop("Pairwise p-value matrix contains missing comparisons; cannot assign compact-letter groups.", call. = FALSE)
+  }
+  if (any(abs(p_mat[off_diag] - t(p_mat)[off_diag]) > 1e-8)) {
+    stop("Pairwise p-value matrix must be symmetric.", call. = FALSE)
+  }
+  diag(p_mat) <- 1
+  letters_out <- multcompView::multcompLetters(
+    p_mat,
+    compare = "<",
+    threshold = alpha,
+    Letters = c(letters, LETTERS, ".")
+  )$Letters
+  unname(letters_out[names(means)])
 }

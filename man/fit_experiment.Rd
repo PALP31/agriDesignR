@@ -23,7 +23,8 @@ fit_experiment(
   weights = NULL,
   correlation = NULL,
   na.action = stats::na.omit,
-  ...
+  ...,
+  block_as = c("auto", "random", "fixed")
 )
 }
 \arguments{
@@ -73,6 +74,10 @@ fit_experiment(
 \item{na.action}{Action to take for missing values (default = \code{stats::na.omit}).}
 
 \item{...}{Additional arguments passed to the underlying model fitting function.}
+
+\item{block_as}{Character string specifying how to treat the block factor:
+"auto" (default: fixed when fewer than five blocks, otherwise random),
+"random" (force \code{(1 | block)}), or "fixed" (force a fixed block term).}
 }
 \value{
 An S3 object of class `"agri_fitted_model"` containing:

@@ -41,7 +41,10 @@ experiment_report <- function(fit,
     efficiency <- tryCatch(calc_design_efficiency(fit), error = function(e) NULL)
   }
   
-  rnk <- tryCatch(agri_ranking(fit), error = function(e) NULL)
+  rnk <- tryCatch(
+    if (!is.null(post)) agri_ranking(post) else agri_ranking(fit),
+    error = function(e) NULL
+  )
   
   resp_name <- all.vars(fit$fixed_formula)[1]
   trts <- fit$treatment_factors
@@ -90,7 +93,19 @@ experiment_report <- function(fit,
   # Section 4: Biological Ranking & Effect Sizes
   if (!is.null(rnk)) {
     lines <- c(lines, "## 4. Agronomic Performance Ranking & Effect Sizes")
+    family_info <- if (!is.null(post$comparison_family)) {
+      fam <- post$comparison_family
+      paste0(
+        "Comparison family: treatment = ", paste(fam$treatment, collapse = " x "),
+        ", conditioned by ", if (length(fam$by) > 0L) paste(fam$by, collapse = ", ") else "none",
+        ", adjustment = ", fam$adjust, ", alpha = ", fam$alpha,
+        ", estimand = ", fam$estimand, ". "
+      )
+    } else {
+      ""
+    }
     p4 <- paste0(
+      family_info,
       "Multiple pairwise comparisons with compact letter displays identified distinct statistical tiers. ",
       "The top-performing treatment level was **`", rnk$top_performer$name, "`** with an estimated mean of ",
       rnk$ranking_table$Mean_Estimate[1], " (", if (rnk$top_performer$gain_pct >= 0) paste0("+", rnk$top_performer$gain_pct) else as.character(rnk$top_performer$gain_pct),

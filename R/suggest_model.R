@@ -68,9 +68,23 @@ suggest_model <- function(design = NULL,
                           covariates = NULL,
                           block_as = c("auto", "random", "fixed"),
                           family = "auto") {
-  
+  block_choices <- c("auto", "random", "fixed")
+  family_choices <- c("auto", "gaussian", "poisson", "nbinom2", "gamma", "beta", "binomial")
+  # Version 0.1.0 placed `family` immediately after `covariates`. If an old
+  # positional call supplies a family there, it is received by `block_as` in
+  # the extended signature; remap it before validating the new option.
+  if (length(block_as) == 1L && !is.na(block_as) && block_as %in% setdiff(family_choices, "auto") &&
+      (length(family) == 1L && identical(family, "auto"))) {
+    family <- block_as
+    block_as <- "auto"
+  } else if (length(block_as) == 1L && !is.na(block_as) && block_as %in% setdiff(family_choices, "auto") &&
+             length(family) == 1L && !is.na(family) && family %in% setdiff(block_choices, "auto")) {
+    swapped <- block_as
+    block_as <- family
+    family <- swapped
+  }
   block_as <- match.arg(block_as)
-  family <- match.arg(family, c("auto", "gaussian", "poisson", "nbinom2", "gamma", "beta", "binomial"))
+  family <- match.arg(family, family_choices)
   
   # --- 1. Resolve Design Check Object ---
   if (is.null(design)) {
@@ -95,6 +109,9 @@ suggest_model <- function(design = NULL,
   resp_var <- design$response_name
   data_name <- design$data_name
   if (is.null(data_name) || data_name == "") data_name <- "data"
+  if (block_as != "auto" && is.null(specs$block)) {
+    stop("'block_as' = '", block_as, "' requires a blocking factor via 'block'.", call. = FALSE)
+  }
   
   # Resolve Family safely
   resp_audit <- design$response_audit
@@ -168,6 +185,15 @@ suggest_model <- function(design = NULL,
   random_terms_nlme <- character(0)
   justification_steps <- character(0)
   cautions <- character(0)
+  if (block_as == "random" && n_blocks > 0 && n_blocks < 5) {
+    cautions <- c(
+      cautions,
+      paste0(
+        "Explicit random block requested with ", n_blocks,
+        " levels; variance estimates may be unstable or singular. Inspect isSingular() and the block variance before inference."
+      )
+    )
+  }
   
   # Classical ANOVA call synthesis
   call_aov_str <- ""
@@ -196,7 +222,15 @@ suggest_model <- function(design = NULL,
   # Split-plot Random Structure
   if (!is.null(specs$main_plot) && !is.null(specs$sub_plot)) {
     if (!is.null(specs$block)) {
-      random_terms_lme4 <- c(random_terms_lme4, paste0("(1 | ", q_name(specs$block), ")"), paste0("(1 | ", q_name(specs$block), ":", q_name(specs$main_plot), ")"))
+      if (block_as == "fixed") {
+        random_terms_lme4 <- c(random_terms_lme4, paste0("(1 | ", q_name(specs$block), ":", q_name(specs$main_plot), ")"))
+      } else {
+        random_terms_lme4 <- c(
+          random_terms_lme4,
+          paste0("(1 | ", q_name(specs$block), ")"),
+          paste0("(1 | ", q_name(specs$block), ":", q_name(specs$main_plot), ")")
+        )
+      }
       random_terms_nlme <- c(random_terms_nlme, paste0("~ 1 | ", q_name(specs$block), "/", q_name(specs$main_plot)))
       
       justification_steps <- c(
@@ -308,6 +342,7 @@ suggest_model <- function(design = NULL,
       model_class = model_class,
       recommended_engine = recommended_engine,
       suggested_family = suggested_fam,
+      block_as = block_as,
       fixed_formula = fixed_formula,
       fixed_formula_str = fixed_formula_str,
       random_formula = if (has_random) paste(random_terms_lme4, collapse = " + ") else NULL,

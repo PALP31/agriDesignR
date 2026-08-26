@@ -22,6 +22,30 @@
   invisible(value)
 }
 
+# Resolve declared treatment roles; formula terms cannot distinguish
+# covariates, blocks, time, or subjects reliably.
+.resolve_treatment_factors <- function(specs) {
+  if (is.null(specs)) return(character())
+
+  treatment <- unique(c(
+    specs$treatment,
+    specs$main_plot,
+    specs$sub_plot,
+    specs$sub_sub_plot
+  ))
+  treatment <- treatment[!is.na(treatment) & nzchar(treatment)]
+
+  excluded <- unique(c(
+    specs$covariates,
+    specs$block,
+    specs$time,
+    specs$subject,
+    specs$row,
+    specs$col
+  ))
+  as.character(setdiff(treatment, excluded))
+}
+
 .validate_data_columns <- function(data, response, fields = character()) {
   if (!is.data.frame(data)) {
     stop("Argument 'data' must be a data.frame or tibble.", call. = FALSE)

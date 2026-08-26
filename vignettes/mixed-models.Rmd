@@ -48,6 +48,37 @@ suggestion$fixed_formula_str
 suggestion$random_formula_lme4
 ```
 
+For an RCBD with only a few blocks, the default `block_as = "auto"` keeps the
+historical fixed-block analysis. If blocks are sampled from a wider population,
+request the mixed specification explicitly; this keeps the block decision
+independent from the computational engine:
+
+```{r block-choice}
+fit_fixed <- fit_experiment(
+  data = wheat_splitplot,
+  response = "grain_yield",
+  main_plot = "temperature",
+  sub_plot = "genotype",
+  block = "block",
+  block_as = "fixed",
+  engine = "lm"
+)
+fit_random <- fit_experiment(
+  data = wheat_splitplot,
+  response = "grain_yield",
+  main_plot = "temperature",
+  sub_plot = "genotype",
+  block = "block",
+  block_as = "random",
+  engine = "lme4"
+)
+fit_random$fixed_formula
+fit_random$random_formula
+```
+
+With four or fewer random-effect levels, inspect the singularity diagnostic and
+variance estimate before treating the random-block model as reliable.
+
 ## Fit a mixed model
 
 `fit_experiment()` fits the suggested model and stores the data, call, ANOVA
@@ -94,6 +125,11 @@ post_simple <- agri_posthoc(
 post_simple$means_table
 post_simple$contrasts_table
 ```
+
+The letter family is defined by `trt` and `by`, the p-value adjustment, and the
+alpha level. `plot_publication()` uses the mapped grouping factor within each
+x-axis (and facet) level by default; pass `trt` and `by` to override that visual
+comparison when the scientific question requires a different direction.
 
 For a classical analysis of a genuinely balanced design, pass
 `engine = "lm"` explicitly and report why fixed-effects error structure matches

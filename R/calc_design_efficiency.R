@@ -92,7 +92,11 @@ calc_design_efficiency <- function(fit) {
   aov_fit <- stats::aov(formula_aov, data = data_df)
   aov_summary <- summary(aov_fit)[[1]]
   
-  block_row_idx <- which(grepl(block_var, rownames(aov_summary), ignore.case = TRUE, fixed = TRUE))[1]
+  block_row_idx <- which(grepl(
+    tolower(block_var),
+    tolower(rownames(aov_summary)),
+    fixed = TRUE
+  ))[1]
   resid_row_idx <- nrow(aov_summary)
   
   if (is.na(block_row_idx)) {

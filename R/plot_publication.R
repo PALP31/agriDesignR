@@ -14,6 +14,15 @@
 #' @param title Optional plot title. If `NULL`, auto-generated.
 #' @param xlab Optional X-axis title.
 #' @param ylab Optional Y-axis title.
+#' @param posthoc Optional `"agri_posthoc"` object. If supplied, its estimates
+#'   and grouping letters are used without recomputation.
+#' @param trt Optional treatment factor(s) passed to \code{\link{agri_posthoc}}
+#'   when `object` is a fitted model.
+#' @param by Optional conditioning factor(s) passed to \code{\link{agri_posthoc}}
+#'   when `object` is a fitted model.
+#' @param posthoc_method Multiple-comparison method used for automatic letters.
+#' @param posthoc_adjust Optional p-value adjustment passed to \code{\link{agri_posthoc}}.
+#' @param posthoc_alpha Significance level used for automatic grouping letters.
 #'
 #' @return A `ggplot2` plot object that can be further customized or saved with \code{ggplot2::ggsave()}.
 #'
@@ -40,7 +49,13 @@ plot_publication <- function(object,
                              facet_var = NULL,
                              title = NULL,
                              xlab = NULL,
-                             ylab = NULL) {
+                             ylab = NULL,
+                             posthoc = NULL,
+                             trt = NULL,
+                             by = NULL,
+                             posthoc_method = c("tukey", "lsd", "duncan", "scheffe", "bonferroni", "dunn"),
+                             posthoc_adjust = NULL,
+                             posthoc_alpha = 0.05) {
   
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
     stop("Package 'ggplot2' is required for plot_publication().", call. = FALSE)
@@ -49,47 +64,190 @@ plot_publication <- function(object,
   type <- match.arg(type)
   error_bar <- match.arg(error_bar)
   palette <- match.arg(palette)
-  
-  post <- if (inherits(object, "agri_posthoc")) {
+
+  posthoc_method <- match.arg(posthoc_method)
+  .validate_probability(posthoc_alpha, "posthoc_alpha")
+  if (!is.null(posthoc) && !inherits(posthoc, "agri_posthoc")) {
+    stop("Argument 'posthoc' must be an 'agri_posthoc' object.", call. = FALSE)
+  }
+  if (!is.null(posthoc) && (!is.null(trt) || !is.null(by))) {
+    stop("Use either 'posthoc' or 'trt'/'by', not both.", call. = FALSE)
+  }
+
+  is_fit <- inherits(object, "agri_fitted_model")
+  factor_vars <- if (is_fit) object$treatment_factors else character()
+  x_var_supplied <- !is.null(x_var)
+  group_var_supplied <- !is.null(group_var)
+  posthoc_override <- is_fit && (!is.null(trt) || !is.null(by))
+
+  # Mappings define visual estimand for fitted models: compare group_var
+  # within each x_var and facet_var level. trt/by can override this rule.
+  if (is_fit) {
+    if (length(factor_vars) == 0L) {
+      stop("Fitted model does not declare treatment factors for publication plotting.", call. = FALSE)
+    }
+    if (posthoc_override) {
+      # An explicit post-hoc family defines the visual estimand when mappings
+      # are omitted: show treatment levels within each conditioning level.
+      trt_map <- if (is.character(trt)) trt else character()
+      by_map <- if (is.character(by)) by else character()
+      if (is.null(x_var)) {
+        x_var <- if (length(by_map) > 0L) {
+          by_map[1L]
+        } else if (length(trt_map) == 1L) {
+          trt_map[1L]
+        } else if (length(trt_map) > 1L) {
+          trt_map[2L]
+        } else if (length(factor_vars) >= 2L) {
+          factor_vars[2L]
+        } else {
+          factor_vars[1L]
+        }
+      }
+      if (is.null(group_var)) {
+        group_var <- if (length(trt_map) > 0L) {
+          trt_map[1L]
+        } else {
+          group_candidates <- setdiff(factor_vars, x_var)
+          if (length(group_candidates) > 0L) group_candidates[1L] else x_var
+        }
+      }
+      if (is.null(facet_var) && length(by_map) > 1L) facet_var <- by_map[2L]
+    } else {
+      if (is.null(x_var)) {
+        x_var <- if (length(factor_vars) >= 2L) factor_vars[2L] else factor_vars[1L]
+      }
+      if (is.null(group_var)) {
+        group_candidates <- setdiff(factor_vars, x_var)
+        group_var <- if (length(group_candidates) > 0L) group_candidates[1L] else x_var
+      }
+      if (is.null(facet_var) && length(factor_vars) >= 3L) {
+        facet_candidates <- setdiff(factor_vars, c(x_var, group_var))
+        if (length(facet_candidates) > 0L) facet_var <- facet_candidates[1L]
+      }
+    }
+  }
+
+  post <- if (!is.null(posthoc)) {
+    posthoc
+  } else if (inherits(object, "agri_posthoc")) {
     object
   } else if (inherits(object, "agri_ranking")) {
     list(means_table = object$ranking_table, factor_name = object$factor_name)
-  } else if (inherits(object, "agri_fitted_model")) {
-    agri_posthoc(object)
+  } else if (is_fit) {
+    if (!is.null(trt) || !is.null(by)) {
+      agri_posthoc(
+        object,
+        trt = trt,
+        by = by,
+        method = posthoc_method,
+        adjust = posthoc_adjust,
+        alpha = posthoc_alpha
+      )
+    } else {
+      visual_by <- intersect(unique(c(x_var, facet_var)), factor_vars)
+      visual_by <- setdiff(visual_by, group_var)
+      if (length(factor_vars) >= 2L && group_var %in% factor_vars && length(visual_by) > 0L) {
+        agri_posthoc(
+          object,
+          trt = group_var,
+          by = visual_by,
+          method = posthoc_method,
+          adjust = posthoc_adjust,
+          alpha = posthoc_alpha
+        )
+      } else {
+        agri_posthoc(
+          object,
+          trt = factor_vars[1L],
+          method = posthoc_method,
+          adjust = posthoc_adjust,
+          alpha = posthoc_alpha
+        )
+      }
+    }
   } else {
     stop("Argument 'object' must be an 'agri_fitted_model', 'agri_posthoc', or 'agri_ranking' object.", call. = FALSE)
   }
   
   df_plot <- post$means_table
   non_stat_cols <- c("emmean", "Mean", "Median", "Mean_Estimate", "SE", "MAD", "df", "lower.CL", "upper.CL", "Group", "N", "Rank", "Delta_vs_Ctrl", "Percent_Gain", "Cohen_d", "Treatment_Combo")
-  trt_cols <- setdiff(names(df_plot), non_stat_cols)
+  declared_cols <- if (!is.null(post$comparison_family)) {
+    unique(c(post$comparison_family$treatment, post$comparison_family$by))
+  } else if (!is.null(post$factor_name) && length(post$factor_name) == 1L) {
+    post$factor_name
+  } else {
+    character()
+  }
+  trt_cols <- intersect(declared_cols, names(df_plot))
+  if (length(trt_cols) == 0L) trt_cols <- setdiff(names(df_plot), non_stat_cols)
   if (length(trt_cols) == 0) trt_cols <- names(df_plot)[1]
-  
+
   # Resolve X, Group, and Facet variables
-  if (is.null(x_var)) {
+  if (!x_var_supplied && !posthoc_override) {
     x_var <- if (length(trt_cols) >= 2) trt_cols[2] else trt_cols[1]
   }
-  if (is.null(group_var)) {
+  if (!group_var_supplied && !posthoc_override) {
     group_var <- if (length(trt_cols) >= 2 && x_var != trt_cols[1]) trt_cols[1] else if (length(trt_cols) >= 2) trt_cols[2] else x_var
   }
   if (is.null(facet_var) && length(trt_cols) >= 3) {
     facet_var <- trt_cols[3]
   }
+
+  if (!x_var_supplied && !x_var %in% trt_cols) x_var <- trt_cols[1L]
+  if (!group_var_supplied && !group_var %in% trt_cols) {
+    group_var <- if (length(trt_cols) >= 2L) setdiff(trt_cols, x_var)[1L] else x_var
+  }
+  if (!is.character(x_var) || length(x_var) != 1L || !x_var %in% trt_cols) {
+    stop("'x_var' must identify one treatment column in the post-hoc means table.", call. = FALSE)
+  }
+  if (!is.character(group_var) || length(group_var) != 1L || !group_var %in% trt_cols) {
+    stop("'group_var' must identify one treatment column in the post-hoc means table.", call. = FALSE)
+  }
+  if (!is.null(facet_var) && (!is.character(facet_var) || length(facet_var) != 1L)) {
+    stop("'facet_var' must be one character column name.", call. = FALSE)
+  }
+  if (!is.null(facet_var) && !facet_var %in% names(df_plot)) {
+    # Preserve historical no-op for raw-data columns not estimated in post-hoc
+    # means (for example, a block identifier).
+    if (!is_fit || !facet_var %in% names(object$data)) {
+      stop("'facet_var' must identify a column in the post-hoc means table.", call. = FALSE)
+    }
+    facet_var <- NULL
+  }
   
   mean_val <- if ("emmean" %in% names(df_plot)) df_plot$emmean else if ("Mean" %in% names(df_plot)) df_plot$Mean else if ("Median" %in% names(df_plot)) df_plot$Median else if ("Mean_Estimate" %in% names(df_plot)) df_plot$Mean_Estimate else df_plot[[2]]
   
   se_val <- if ("SE" %in% names(df_plot)) df_plot$SE else if ("MAD" %in% names(df_plot)) df_plot$MAD else 0
-  
-  lower_val <- if (error_bar == "ci" && "lower.CL" %in% names(df_plot)) {
-    df_plot$lower.CL
+  ci_available <- error_bar == "ci" &&
+    all(c("lower.CL", "upper.CL") %in% names(df_plot))
+  error_bar_label <- if (error_bar == "se") {
+    if ("SE" %in% names(df_plot)) "SE" else if ("MAD" %in% names(df_plot)) "MAD" else "available uncertainty"
   } else {
-    mean_val - se_val
+    "95% CI"
   }
-  
-  upper_val <- if (error_bar == "ci" && "upper.CL" %in% names(df_plot)) {
-    df_plot$upper.CL
+  if (error_bar == "se" && !"SE" %in% names(df_plot) && "MAD" %in% names(df_plot)) {
+    warning("Standard errors are unavailable for this non-parametric result; showing MAD instead.", call. = FALSE)
+  }
+  if (ci_available) {
+    lower_val <- df_plot$lower.CL
+    upper_val <- df_plot$upper.CL
+  } else if (error_bar == "ci" && "SE" %in% names(df_plot)) {
+    df_val <- if ("df" %in% names(df_plot)) df_plot$df else Inf
+    crit <- ifelse(is.finite(df_val), stats::qt(0.975, pmax(1, df_val)), stats::qnorm(0.975))
+    lower_val <- mean_val - crit * se_val
+    upper_val <- mean_val + crit * se_val
+    error_bar_label <- "approx. 95% CI"
   } else {
-    mean_val + se_val
+    lower_val <- mean_val - se_val
+    upper_val <- mean_val + se_val
+    if (error_bar == "ci") {
+      error_bar_label <- if ("MAD" %in% names(df_plot)) "MAD" else "available uncertainty"
+      warning(
+        "95% confidence limits are unavailable for this post-hoc object; showing the available uncertainty measure instead.",
+        call. = FALSE
+      )
+    }
   }
   
   group_letters <- if ("Group" %in% names(df_plot)) df_plot$Group else ""
@@ -100,6 +258,15 @@ plot_publication <- function(object,
   plot_data$Mean <- mean_val
   plot_data$Lower <- lower_val
   plot_data$Upper <- upper_val
+  has_letters <- !is.null(group_letters) &&
+    any(!is.na(group_letters) & nzchar(trimws(as.character(group_letters))))
+  if (!"Group" %in% names(df_plot) || !has_letters) {
+    warning(
+      "No defensible compact-letter comparison is available for this plot; estimates will be shown without letters.",
+      call. = FALSE
+    )
+    group_letters <- rep("", nrow(df_plot))
+  }
   plot_data$Group_Letters <- group_letters
   
   colors_vec <- switch(
@@ -199,7 +366,7 @@ plot_publication <- function(object,
     ggplot2::labs(
       title = if (!is.null(title)) title else paste0("Treatment Effects: ", paste(trt_cols, collapse = " x ")),
       x = if (!is.null(xlab)) xlab else x_var,
-      y = if (!is.null(ylab)) ylab else paste0("Estimated Mean (+/- ", if (error_bar == "se") "SE" else "95% CI", ")"),
+      y = if (!is.null(ylab)) ylab else paste0("Estimated Mean (+/- ", error_bar_label, ")"),
       fill = group_var,
       color = group_var
     ) +

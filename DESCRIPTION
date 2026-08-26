@@ -23,6 +23,8 @@ Imports:
     glmmTMB,
     car,
     emmeans,
+    multcomp,
+    multcompView,
     MASS,
     agricolae,
     ggplot2
