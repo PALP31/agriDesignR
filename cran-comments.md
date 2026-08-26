@@ -1,7 +1,8 @@
-## agriDesignR 0.2.0
+## agriDesignR 0.2.1
 
-This release improves package checks, reproducibility, documentation, and
-cross-platform continuous integration. The public API from version 0.1.0 is
+This bugfix release hardens post-hoc compact letter displays, isolates
+continuous baseline covariates from treatment factor roles, and improves
+linear mixed model inference. The public API from version 0.1.0 and 0.2.0 is
 preserved.
 
 ## Test environments

@@ -1,7 +1,7 @@
 Package: agriDesignR
 Type: Package
 Title: Assisted Experimental Design and Mixed Model Engine for Agricultural Sciences
-Version: 0.2.0
+Version: 0.2.1
 Authors@R: person("Paul", "Lopez", email = "paul.lopez@uc.cl", role = c("aut", "cre"))
 Author: Paul Lopez [aut, cre]
 Maintainer: Paul Lopez <paul.lopez@uc.cl>

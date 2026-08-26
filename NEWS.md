@@ -1,4 +1,15 @@
-# agriDesignR 0.2.0 (development)
+# agriDesignR 0.2.1
+
+## Inference and post-hoc enhancements
+
+* Correct treatment and covariate role resolution: continuous covariates (e.g. `plant_density`, `initial_height`) are strictly isolated from post-hoc slicing and grouping.
+* Harden Compact Letter Display (CLD) assignment with robust support for overlapping significance groups (e.g. `ab`, `bc`) and multcompView alignment.
+* Add explicit `block_as = c("auto", "fixed", "random")` control in `suggest_model()` and model fitting routines.
+* Align `plot_publication()` and `experiment_report()` to share identical post-hoc families, adjustment methods, and estimands.
+* Improve `nlme` compatibility for fixed-block models and variance weighting structures.
+* Add regression test suites in `tests/testthat/test-posthoc-contracts.R`.
+
+# agriDesignR 0.2.0
 
 ## Quality and reproducibility
 
