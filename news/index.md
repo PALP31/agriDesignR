@@ -21,8 +21,11 @@
 
 ### Compatibility
 
-- Public function signatures and S3 classes from version 0.1.0 remain
-  unchanged in this release.
+- Existing calls and S3 classes from version 0.1.0 remain compatible.
+- Add explicit block_as control for fixed versus random blocking and
+  publication-plot post-hoc controls.
+- Correct treatment/covariate role propagation and compact-letter
+  displays, including overlapping groups and simple-effect comparisons.
 
 ## agriDesignR 0.1.0
 

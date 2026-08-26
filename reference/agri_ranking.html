@@ -37,7 +37,7 @@ post-hoc significance groups."><meta property="og:image" content="https://palp31
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Biological Ranking and Effect Size Quantification for Treatments</h1>
-      <small class="dont-index">Source: <a href="https://github.com/PALP31/agriDesignR/blob/v0.2.0/R/agri_ranking.R" class="external-link"><code>R/agri_ranking.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/PALP31/agriDesignR/blob/main/R/agri_ranking.R" class="external-link"><code>R/agri_ranking.R</code></a></small>
       <div class="d-none name"><code>agri_ranking.Rd</code></div>
     </div>
 
@@ -110,6 +110,8 @@ post-hoc significance groups.</p>
 <span class="r-in"><span>  block <span class="op">=</span> <span class="st">"block"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">rnk</span> <span class="op">&lt;-</span> <span class="fu">agri_ranking</span><span class="op">(</span><span class="va">fit</span>, trt <span class="op">=</span> <span class="st">"treatment"</span>, control <span class="op">=</span> <span class="st">"N0_Control"</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Note: adjust = "tukey" was changed to "sidak"</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> because "tukey" is only appropriate for one set of pairwise comparisons</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">rnk</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ======================================================================</span>
@@ -123,10 +125,10 @@ post-hoc significance groups.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hierarchical Performance Ranking Table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Rank  treatment Mean_Estimate    SE Delta_vs_Ctrl Percent_Gain Cohen_d Group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     1       N100       124.637 2.901        25.931        26.27    4.54     a</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     2       N150       121.772 2.805        23.066        23.37    4.04     a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     1       N100       124.637 2.901        25.931        26.27    4.54     c</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     2       N150       121.772 2.805        23.066        23.37    4.04     c</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     3        N50       109.183 2.901        10.477        10.61    1.84     b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     4 N0_Control        98.706 2.805         0.000         0.00    0.00     c</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     4 N0_Control        98.706 2.805         0.000         0.00    0.00     a</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ======================================================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Legend: Delta_vs_Ctrl = Absolute mean difference vs. benchmark</span>

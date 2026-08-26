@@ -76,6 +76,8 @@ fit <- fit_experiment(
   block = "block"
 )
 rnk <- agri_ranking(fit, trt = "treatment", control = "N0_Control")
+#> Note: adjust = "tukey" was changed to "sidak"
+#> because "tukey" is only appropriate for one set of pairwise comparisons
 print(rnk)
 #> 
 #> ======================================================================
@@ -89,10 +91,10 @@ print(rnk)
 #> Hierarchical Performance Ranking Table
 #> ----------------------------------------------------------------------
 #>  Rank  treatment Mean_Estimate    SE Delta_vs_Ctrl Percent_Gain Cohen_d Group
-#>     1       N100       124.637 2.901        25.931        26.27    4.54     a
-#>     2       N150       121.772 2.805        23.066        23.37    4.04     a
+#>     1       N100       124.637 2.901        25.931        26.27    4.54     c
+#>     2       N150       121.772 2.805        23.066        23.37    4.04     c
 #>     3        N50       109.183 2.901        10.477        10.61    1.84     b
-#>     4 N0_Control        98.706 2.805         0.000         0.00    0.00     c
+#>     4 N0_Control        98.706 2.805         0.000         0.00    0.00     a
 #> 
 #> ======================================================================
 #>   Legend: Delta_vs_Ctrl = Absolute mean difference vs. benchmark

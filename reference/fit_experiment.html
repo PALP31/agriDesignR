@@ -39,7 +39,7 @@ and performs a comprehensive audit of statistical assumptions."><meta property="
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Fit Intelligent Experimental Models with Multi-Engine Support and Assumption Diagnostics</h1>
-      <small class="dont-index">Source: <a href="https://github.com/PALP31/agriDesignR/blob/v0.2.0/R/fit_experiment.R" class="external-link"><code>R/fit_experiment.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/PALP31/agriDesignR/blob/main/R/fit_experiment.R" class="external-link"><code>R/fit_experiment.R</code></a></small>
       <div class="d-none name"><code>fit_experiment.Rd</code></div>
     </div>
 
@@ -71,7 +71,8 @@ and performs a comprehensive audit of statistical assumptions.</p>
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  correlation <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  na.action <span class="op">=</span> <span class="fu">stats</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span>,</span>
-<span>  <span class="va">...</span></span>
+<span>  <span class="va">...</span>,</span>
+<span>  block_as <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"random"</span>, <span class="st">"fixed"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -162,6 +163,12 @@ and performs a comprehensive audit of statistical assumptions.</p>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional arguments passed to the underlying model fitting function.</p></dd>
+
+
+<dt id="arg-block-as">block_as<a class="anchor" aria-label="anchor" href="#arg-block-as"></a></dt>
+<dd><p>Character string specifying how to treat the block factor:
+"auto" (default: fixed when fewer than five blocks, otherwise random),
+"random" (force <code>(1 | block)</code>), or "fixed" (force a fixed block term).</p></dd>
 
 </dl></div>
     <div class="section level2">

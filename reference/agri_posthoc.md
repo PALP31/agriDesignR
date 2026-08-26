@@ -107,6 +107,8 @@ fit <- fit_experiment(
 #>   na.action.merMod lme4
 # Simple effects: compare genotypes within each temperature level
 post_simple <- agri_posthoc(fit, trt = "genotype", by = "temperature", method = "tukey")
+#> Note: adjust = "tukey" was changed to "sidak"
+#> because "tukey" is only appropriate for one set of pairwise comparisons
 print(post_simple)
 #> 
 #> ======================================================================
@@ -114,6 +116,8 @@ print(post_simple)
 #> ======================================================================
 #>   Factor Evaluated: genotype
 #>   Simple Effects  : Sliced by 'temperature'
+#>   P-value Adjustment: tukey
+#>   Estimand         : estimated marginal means
 #>   Significance (alpha): 0.05
 #> 
 #> 
@@ -121,19 +125,19 @@ print(post_simple)
 #> ----------------------------------------------------------------------
 #> temperature = Control_22C:
 #>  genotype  emmean       SE   df lower.CL upper.CL Group
-#>  G1       57.7625 2.273493 6.91 52.37172 63.15328 b    
-#>  G2       62.6475 2.273493 6.91 57.25672 68.03828 a    
-#>  G3       53.9975 2.273493 6.91 48.60672 59.38828 c    
-#>  G4       65.7100 2.273493 6.91 60.31922 71.10078 a    
-#>  G5       58.8800 2.273493 6.91 53.48922 64.27078 b    
+#>  G1       57.7625 2.273493 6.91 52.37172 63.15328 ab   
+#>  G2       62.6475 2.273493 6.91 57.25672 68.03828 cd   
+#>  G3       53.9975 2.273493 6.91 48.60672 59.38828 a    
+#>  G4       65.7100 2.273493 6.91 60.31922 71.10078 c    
+#>  G5       58.8800 2.273493 6.91 53.48922 64.27078 bd   
 #> 
 #> temperature = Heat_36C:
 #>  genotype  emmean       SE   df lower.CL upper.CL Group
-#>  G1       39.6300 2.273493 6.91 34.23922 45.02078 c    
+#>  G1       39.6300 2.273493 6.91 34.23922 45.02078 a    
 #>  G2       44.3300 2.273493 6.91 38.93922 49.72078 b    
-#>  G3       30.1300 2.273493 6.91 24.73922 35.52078 d    
-#>  G4       56.9850 2.273493 6.91 51.59422 62.37578 a    
-#>  G5       42.7325 2.273493 6.91 37.34172 48.12328 b    
+#>  G3       30.1300 2.273493 6.91 24.73922 35.52078 c    
+#>  G4       56.9850 2.273493 6.91 51.59422 62.37578 d    
+#>  G5       42.7325 2.273493 6.91 37.34172 48.12328 ab   
 #> 
 #> Degrees-of-freedom method: kenward-roger 
 #> Confidence level used: 0.95 

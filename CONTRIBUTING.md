@@ -41,7 +41,8 @@ to install suggested packages needed by tests and vignettes. Use
 
 Run `devtools::test()`,
 `devtools::check(args = c("--as-cran", "--no-manual"))`, and
-`covr::package_coverage()`. For a built tarball, use
+[`covr::package_coverage()`](http://covr.r-lib.org/reference/package_coverage.md).
+For a built tarball, use
 `R CMD check --as-cran --no-manual agriDesignR_*.tar.gz`. Documentation
 changes must also be checked on a clean install, including vignette
 links and examples.

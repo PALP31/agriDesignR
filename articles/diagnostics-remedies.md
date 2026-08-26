@@ -106,7 +106,7 @@ fit$assumptions$overall_status
 fit$assumptions$normality$message
 #> [1] "Mild deviation from normality (W = 0.861, p = 0.0128, skewness = 0.93). ANOVA F-tests remain robust under moderate sample sizes."
 fit$assumptions$homoscedasticity$message
-#> [1] "Moderate variance spread across groups (Variance ratio = 251.15x, Levene p = 0.2681). ANOVA F-tests remain robust when group sizes are balanced."
+#> [1] "Equal variance across treatment groups confirmed (Variance ratio max/min = 2.37x, Levene p = 0.996)."
 ```
 
 The audit is a screening aid. Residual plots, study-specific knowledge,
@@ -147,7 +147,7 @@ boxcox_fit$comparison_table
 #> 3                            AIC                                   124.62
 #> 4                            BIC                                   129.96
 #> 5 Residual Normality (Shapiro p)                                   0.0128
-#> 6       Variance Ratio (max/min)                                   251.15
+#> 6       Variance Ratio (max/min)                                     2.37
 #> 7          Overall Health Status                 ACCEPTABLE_WITH_CAUTIONS
 #>                                   Remedied_Model
 #> 1 fruit_weight_trans ~ treatment + plant_density
@@ -155,7 +155,7 @@ boxcox_fit$comparison_table
 #> 3                                         -45.85
 #> 4                                         -40.51
 #> 5                                         0.0203
-#> 6                                          215.9
+#> 6                                           2.97
 #> 7                       ACCEPTABLE_WITH_CAUTIONS
 boxcox_fit$verdict
 #> [1] "[OK] REMEDY SUBSTANTIALLY IMPROVED: Residual metrics improved significantly and are now well within acceptable limits for robust inference."

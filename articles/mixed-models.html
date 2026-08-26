@@ -60,7 +60,7 @@
 contributors</h4>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/PALP31/agriDesignR/blob/v0.2.0/vignettes/mixed-models.Rmd" class="external-link"><code>vignettes/mixed-models.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/PALP31/agriDesignR/blob/main/vignettes/mixed-models.Rmd" class="external-link"><code>vignettes/mixed-models.Rmd</code></a></small>
       <div class="d-none name"><code>mixed-models.Rmd</code></div>
     </div>
 
@@ -101,6 +101,43 @@ still determine final model.</p>
 <span><span class="co">#&gt; [1] "grain_yield ~ temperature * genotype"</span></span>
 <span><span class="va">suggestion</span><span class="op">$</span><span class="va">random_formula_lme4</span></span>
 <span><span class="co">#&gt; [1] "(1 | block) + (1 | block:temperature)"</span></span></code></pre></div>
+<p>For an RCBD with only a few blocks, the default
+<code>block_as = "auto"</code> keeps the historical fixed-block
+analysis. If blocks are sampled from a wider population, request the
+mixed specification explicitly; this keeps the block decision
+independent from the computational engine:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_fixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_experiment.html">fit_experiment</a></span><span class="op">(</span></span>
+<span>  data <span class="op">=</span> <span class="va">wheat_splitplot</span>,</span>
+<span>  response <span class="op">=</span> <span class="st">"grain_yield"</span>,</span>
+<span>  main_plot <span class="op">=</span> <span class="st">"temperature"</span>,</span>
+<span>  sub_plot <span class="op">=</span> <span class="st">"genotype"</span>,</span>
+<span>  block <span class="op">=</span> <span class="st">"block"</span>,</span>
+<span>  block_as <span class="op">=</span> <span class="st">"fixed"</span>,</span>
+<span>  engine <span class="op">=</span> <span class="st">"lm"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit_random</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_experiment.html">fit_experiment</a></span><span class="op">(</span></span>
+<span>  data <span class="op">=</span> <span class="va">wheat_splitplot</span>,</span>
+<span>  response <span class="op">=</span> <span class="st">"grain_yield"</span>,</span>
+<span>  main_plot <span class="op">=</span> <span class="st">"temperature"</span>,</span>
+<span>  sub_plot <span class="op">=</span> <span class="st">"genotype"</span>,</span>
+<span>  block <span class="op">=</span> <span class="st">"block"</span>,</span>
+<span>  block_as <span class="op">=</span> <span class="st">"random"</span>,</span>
+<span>  engine <span class="op">=</span> <span class="st">"lme4"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: Random block effect requested with 4 levels; variance estimates may be</span></span>
+<span><span class="co">#&gt; unstable or singular.</span></span>
+<span><span class="co">#&gt; Registered S3 method overwritten by 'lme4':</span></span>
+<span><span class="co">#&gt;   method           from</span></span>
+<span><span class="co">#&gt;   na.action.merMod car</span></span>
+<span><span class="va">fit_random</span><span class="op">$</span><span class="va">fixed_formula</span></span>
+<span><span class="co">#&gt; grain_yield ~ temperature * genotype</span></span>
+<span><span class="co">#&gt; &lt;environment: 0x560ca8a26ec8&gt;</span></span>
+<span><span class="va">fit_random</span><span class="op">$</span><span class="va">random_formula</span></span>
+<span><span class="co">#&gt; [1] "(1 | block) + (1 | block:temperature)"</span></span></code></pre></div>
+<p>With four or fewer random-effect levels, inspect the singularity
+diagnostic and variance estimate before treating the random-block model
+as reliable.</p>
 </div>
 <div class="section level2">
 <h2 id="fit-a-mixed-model">Fit a mixed model<a class="anchor" aria-label="anchor" href="#fit-a-mixed-model"></a>
@@ -110,7 +147,7 @@ data, call, ANOVA table, and assumption audit in an
 <code>agri_fitted_model</code> object. Default
 <code>engine = "auto"</code> uses design information; choose an engine
 explicitly when a preregistered analysis requires one.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_experiment.html">fit_experiment</a></span><span class="op">(</span></span>
 <span>  data <span class="op">=</span> <span class="va">wheat_splitplot</span>,</span>
 <span>  response <span class="op">=</span> <span class="st">"grain_yield"</span>,</span>
@@ -118,9 +155,6 @@ explicitly when a preregistered analysis requires one.</p>
 <span>  sub_plot <span class="op">=</span> <span class="st">"genotype"</span>,</span>
 <span>  block <span class="op">=</span> <span class="st">"block"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Registered S3 method overwritten by 'car':</span></span>
-<span><span class="co">#&gt;   method           from</span></span>
-<span><span class="co">#&gt;   na.action.merMod lme4</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "agri_fitted_model" "list"</span></span>
@@ -136,7 +170,7 @@ explicitly when a preregistered analysis requires one.</p>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span></code></pre></div>
 <p>S3 methods provide concise summaries while keeping fitted model
 available for diagnostics and downstream inference:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ======================================================================</span></span>
@@ -239,30 +273,32 @@ available for diagnostics and downstream inference:</p>
 within each temperature level instead of interpreting averaged genotype
 means alone. <code><a href="../reference/agri_posthoc.html">agri_posthoc()</a></code> returns estimated means and
 adjusted pairwise contrasts.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">post_simple</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/agri_posthoc.html">agri_posthoc</a></span><span class="op">(</span></span>
 <span>  <span class="va">fit</span>,</span>
 <span>  trt <span class="op">=</span> <span class="st">"genotype"</span>,</span>
 <span>  by <span class="op">=</span> <span class="st">"temperature"</span>,</span>
 <span>  method <span class="op">=</span> <span class="st">"tukey"</span></span>
 <span><span class="op">)</span></span>
+<span><span class="co">#&gt; Note: adjust = "tukey" was changed to "sidak"</span></span>
+<span><span class="co">#&gt; because "tukey" is only appropriate for one set of pairwise comparisons</span></span>
 <span></span>
 <span><span class="va">post_simple</span><span class="op">$</span><span class="va">means_table</span></span>
 <span><span class="co">#&gt; temperature = Control_22C:</span></span>
 <span><span class="co">#&gt;  genotype  emmean       SE   df lower.CL upper.CL Group</span></span>
-<span><span class="co">#&gt;  G1       57.7625 2.273493 6.91 52.37172 63.15328 b    </span></span>
-<span><span class="co">#&gt;  G2       62.6475 2.273493 6.91 57.25672 68.03828 a    </span></span>
-<span><span class="co">#&gt;  G3       53.9975 2.273493 6.91 48.60672 59.38828 c    </span></span>
-<span><span class="co">#&gt;  G4       65.7100 2.273493 6.91 60.31922 71.10078 a    </span></span>
-<span><span class="co">#&gt;  G5       58.8800 2.273493 6.91 53.48922 64.27078 b    </span></span>
+<span><span class="co">#&gt;  G1       57.7625 2.273493 6.91 52.37172 63.15328 ab   </span></span>
+<span><span class="co">#&gt;  G2       62.6475 2.273493 6.91 57.25672 68.03828 cd   </span></span>
+<span><span class="co">#&gt;  G3       53.9975 2.273493 6.91 48.60672 59.38828 a    </span></span>
+<span><span class="co">#&gt;  G4       65.7100 2.273493 6.91 60.31922 71.10078 c    </span></span>
+<span><span class="co">#&gt;  G5       58.8800 2.273493 6.91 53.48922 64.27078 bd   </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; temperature = Heat_36C:</span></span>
 <span><span class="co">#&gt;  genotype  emmean       SE   df lower.CL upper.CL Group</span></span>
-<span><span class="co">#&gt;  G1       39.6300 2.273493 6.91 34.23922 45.02078 c    </span></span>
+<span><span class="co">#&gt;  G1       39.6300 2.273493 6.91 34.23922 45.02078 a    </span></span>
 <span><span class="co">#&gt;  G2       44.3300 2.273493 6.91 38.93922 49.72078 b    </span></span>
-<span><span class="co">#&gt;  G3       30.1300 2.273493 6.91 24.73922 35.52078 d    </span></span>
-<span><span class="co">#&gt;  G4       56.9850 2.273493 6.91 51.59422 62.37578 a    </span></span>
-<span><span class="co">#&gt;  G5       42.7325 2.273493 6.91 37.34172 48.12328 b    </span></span>
+<span><span class="co">#&gt;  G3       30.1300 2.273493 6.91 24.73922 35.52078 c    </span></span>
+<span><span class="co">#&gt;  G4       56.9850 2.273493 6.91 51.59422 62.37578 d    </span></span>
+<span><span class="co">#&gt;  G5       42.7325 2.273493 6.91 37.34172 48.12328 ab   </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Degrees-of-freedom method: kenward-roger </span></span>
 <span><span class="co">#&gt; Confidence level used: 0.95</span></span>
@@ -295,6 +331,12 @@ adjusted pairwise contrasts.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Degrees-of-freedom method: kenward-roger </span></span>
 <span><span class="co">#&gt; P value adjustment: tukey method for comparing a family of 5 estimates</span></span></code></pre></div>
+<p>The letter family is defined by <code>trt</code> and <code>by</code>,
+the p-value adjustment, and the alpha level.
+<code><a href="../reference/plot_publication.html">plot_publication()</a></code> uses the mapped grouping factor within
+each x-axis (and facet) level by default; pass <code>trt</code> and
+<code>by</code> to override that visual comparison when the scientific
+question requires a different direction.</p>
 <p>For a classical analysis of a genuinely balanced design, pass
 <code>engine = "lm"</code> explicitly and report why fixed-effects error
 structure matches the randomization. For missing plots or hierarchical

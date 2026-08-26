@@ -29,7 +29,8 @@ fit_experiment(
   weights = NULL,
   correlation = NULL,
   na.action = stats::na.omit,
-  ...
+  ...,
+  block_as = c("auto", "random", "fixed")
 )
 ```
 
@@ -133,6 +134,12 @@ fit_experiment(
 - ...:
 
   Additional arguments passed to the underlying model fitting function.
+
+- block_as:
+
+  Character string specifying how to treat the block factor: "auto"
+  (default: fixed when fewer than five blocks, otherwise random),
+  "random" (force `(1 | block)`), or "fixed" (force a fixed block term).
 
 ## Value
 

@@ -39,7 +39,7 @@ decomposition via the `by` argument when factorial interactions are significant.
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Unified Post-Hoc Multiple Comparisons with Grouping Letters for Experimental Designs</h1>
-      <small class="dont-index">Source: <a href="https://github.com/PALP31/agriDesignR/blob/v0.2.0/R/posthoc.R" class="external-link"><code>R/posthoc.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/PALP31/agriDesignR/blob/main/R/posthoc.R" class="external-link"><code>R/posthoc.R</code></a></small>
       <div class="d-none name"><code>agri_posthoc.Rd</code></div>
     </div>
 
@@ -141,6 +141,8 @@ for simple effects analysis (e.g., `by = "temperature"` to compare genotypes wit
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   na.action.merMod lme4</span>
 <span class="r-in"><span><span class="co"># Simple effects: compare genotypes within each temperature level</span></span></span>
 <span class="r-in"><span><span class="va">post_simple</span> <span class="op">&lt;-</span> <span class="fu">agri_posthoc</span><span class="op">(</span><span class="va">fit</span>, trt <span class="op">=</span> <span class="st">"genotype"</span>, by <span class="op">=</span> <span class="st">"temperature"</span>, method <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Note: adjust = "tukey" was changed to "sidak"</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> because "tukey" is only appropriate for one set of pairwise comparisons</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">post_simple</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ======================================================================</span>
@@ -148,6 +150,8 @@ for simple effects analysis (e.g., `by = "temperature"` to compare genotypes wit
 <span class="r-out co"><span class="r-pr">#&gt;</span> ======================================================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Factor Evaluated: genotype</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Simple Effects  : Sliced by 'temperature'</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   P-value Adjustment: tukey</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Estimand         : estimated marginal means</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Significance (alpha): 0.05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -155,19 +159,19 @@ for simple effects analysis (e.g., `by = "temperature"` to compare genotypes wit
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> temperature = Control_22C:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  genotype  emmean       SE   df lower.CL upper.CL Group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  G1       57.7625 2.273493 6.91 52.37172 63.15328 b    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  G2       62.6475 2.273493 6.91 57.25672 68.03828 a    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  G3       53.9975 2.273493 6.91 48.60672 59.38828 c    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  G4       65.7100 2.273493 6.91 60.31922 71.10078 a    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  G5       58.8800 2.273493 6.91 53.48922 64.27078 b    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  G1       57.7625 2.273493 6.91 52.37172 63.15328 ab   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  G2       62.6475 2.273493 6.91 57.25672 68.03828 cd   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  G3       53.9975 2.273493 6.91 48.60672 59.38828 a    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  G4       65.7100 2.273493 6.91 60.31922 71.10078 c    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  G5       58.8800 2.273493 6.91 53.48922 64.27078 bd   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> temperature = Heat_36C:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  genotype  emmean       SE   df lower.CL upper.CL Group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  G1       39.6300 2.273493 6.91 34.23922 45.02078 c    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  G1       39.6300 2.273493 6.91 34.23922 45.02078 a    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  G2       44.3300 2.273493 6.91 38.93922 49.72078 b    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  G3       30.1300 2.273493 6.91 24.73922 35.52078 d    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  G4       56.9850 2.273493 6.91 51.59422 62.37578 a    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  G5       42.7325 2.273493 6.91 37.34172 48.12328 b    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  G3       30.1300 2.273493 6.91 24.73922 35.52078 c    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  G4       56.9850 2.273493 6.91 51.59422 62.37578 d    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  G5       42.7325 2.273493 6.91 37.34172 48.12328 ab   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Degrees-of-freedom method: kenward-roger </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95 </span>

@@ -72,7 +72,6 @@ fit <- fit_experiment(
   block = "block"
 )
 eff <- calc_design_efficiency(fit)
-#> Warning: argument 'ignore.case = TRUE' will be ignored
 print(eff)
 #> 
 #> ======================================================================

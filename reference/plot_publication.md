@@ -18,7 +18,13 @@ plot_publication(
   facet_var = NULL,
   title = NULL,
   xlab = NULL,
-  ylab = NULL
+  ylab = NULL,
+  posthoc = NULL,
+  trt = NULL,
+  by = NULL,
+  posthoc_method = c("tukey", "lsd", "duncan", "scheffe", "bonferroni", "dunn"),
+  posthoc_adjust = NULL,
+  posthoc_alpha = 0.05
 )
 ```
 
@@ -68,6 +74,36 @@ plot_publication(
 
   Optional Y-axis title.
 
+- posthoc:
+
+  Optional \`"agri_posthoc"\` object. If supplied, its estimates and
+  grouping letters are used without recomputation.
+
+- trt:
+
+  Optional treatment factor(s) passed to
+  [`agri_posthoc`](https://palp31.github.io/agriDesignR/reference/agri_posthoc.md)
+  when \`object\` is a fitted model.
+
+- by:
+
+  Optional conditioning factor(s) passed to
+  [`agri_posthoc`](https://palp31.github.io/agriDesignR/reference/agri_posthoc.md)
+  when \`object\` is a fitted model.
+
+- posthoc_method:
+
+  Multiple-comparison method used for automatic letters.
+
+- posthoc_adjust:
+
+  Optional p-value adjustment passed to
+  [`agri_posthoc`](https://palp31.github.io/agriDesignR/reference/agri_posthoc.md).
+
+- posthoc_alpha:
+
+  Significance level used for automatic grouping letters.
+
 ## Value
 
 A \`ggplot2\` plot object that can be further customized or saved with
@@ -86,5 +122,7 @@ fit <- fit_experiment(
 )
 # 2-way factorial grouped plot:
 p2 <- plot_publication(fit, type = "bar", x_var = "genotype", group_var = "temperature")
+#> Note: adjust = "tukey" was changed to "sidak"
+#> because "tukey" is only appropriate for one set of pairwise comparisons
 # print(p2)
 ```

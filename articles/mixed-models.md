@@ -46,6 +46,47 @@ suggestion$random_formula_lme4
 #> [1] "(1 | block) + (1 | block:temperature)"
 ```
 
+For an RCBD with only a few blocks, the default `block_as = "auto"`
+keeps the historical fixed-block analysis. If blocks are sampled from a
+wider population, request the mixed specification explicitly; this keeps
+the block decision independent from the computational engine:
+
+``` r
+
+fit_fixed <- fit_experiment(
+  data = wheat_splitplot,
+  response = "grain_yield",
+  main_plot = "temperature",
+  sub_plot = "genotype",
+  block = "block",
+  block_as = "fixed",
+  engine = "lm"
+)
+fit_random <- fit_experiment(
+  data = wheat_splitplot,
+  response = "grain_yield",
+  main_plot = "temperature",
+  sub_plot = "genotype",
+  block = "block",
+  block_as = "random",
+  engine = "lme4"
+)
+#> Warning: Random block effect requested with 4 levels; variance estimates may be
+#> unstable or singular.
+#> Registered S3 method overwritten by 'lme4':
+#>   method           from
+#>   na.action.merMod car
+fit_random$fixed_formula
+#> grain_yield ~ temperature * genotype
+#> <environment: 0x560ca8a26ec8>
+fit_random$random_formula
+#> [1] "(1 | block) + (1 | block:temperature)"
+```
+
+With four or fewer random-effect levels, inspect the singularity
+diagnostic and variance estimate before treating the random-block model
+as reliable.
+
 ## Fit a mixed model
 
 [`fit_experiment()`](https://palp31.github.io/agriDesignR/reference/fit_experiment.md)
@@ -63,9 +104,6 @@ fit <- fit_experiment(
   sub_plot = "genotype",
   block = "block"
 )
-#> Registered S3 method overwritten by 'car':
-#>   method           from
-#>   na.action.merMod lme4
 
 class(fit)
 #> [1] "agri_fitted_model" "list"
@@ -198,23 +236,25 @@ post_simple <- agri_posthoc(
   by = "temperature",
   method = "tukey"
 )
+#> Note: adjust = "tukey" was changed to "sidak"
+#> because "tukey" is only appropriate for one set of pairwise comparisons
 
 post_simple$means_table
 #> temperature = Control_22C:
 #>  genotype  emmean       SE   df lower.CL upper.CL Group
-#>  G1       57.7625 2.273493 6.91 52.37172 63.15328 b    
-#>  G2       62.6475 2.273493 6.91 57.25672 68.03828 a    
-#>  G3       53.9975 2.273493 6.91 48.60672 59.38828 c    
-#>  G4       65.7100 2.273493 6.91 60.31922 71.10078 a    
-#>  G5       58.8800 2.273493 6.91 53.48922 64.27078 b    
+#>  G1       57.7625 2.273493 6.91 52.37172 63.15328 ab   
+#>  G2       62.6475 2.273493 6.91 57.25672 68.03828 cd   
+#>  G3       53.9975 2.273493 6.91 48.60672 59.38828 a    
+#>  G4       65.7100 2.273493 6.91 60.31922 71.10078 c    
+#>  G5       58.8800 2.273493 6.91 53.48922 64.27078 bd   
 #> 
 #> temperature = Heat_36C:
 #>  genotype  emmean       SE   df lower.CL upper.CL Group
-#>  G1       39.6300 2.273493 6.91 34.23922 45.02078 c    
+#>  G1       39.6300 2.273493 6.91 34.23922 45.02078 a    
 #>  G2       44.3300 2.273493 6.91 38.93922 49.72078 b    
-#>  G3       30.1300 2.273493 6.91 24.73922 35.52078 d    
-#>  G4       56.9850 2.273493 6.91 51.59422 62.37578 a    
-#>  G5       42.7325 2.273493 6.91 37.34172 48.12328 b    
+#>  G3       30.1300 2.273493 6.91 24.73922 35.52078 c    
+#>  G4       56.9850 2.273493 6.91 51.59422 62.37578 d    
+#>  G5       42.7325 2.273493 6.91 37.34172 48.12328 ab   
 #> 
 #> Degrees-of-freedom method: kenward-roger 
 #> Confidence level used: 0.95
@@ -248,6 +288,13 @@ post_simple$contrasts_table
 #> Degrees-of-freedom method: kenward-roger 
 #> P value adjustment: tukey method for comparing a family of 5 estimates
 ```
+
+The letter family is defined by `trt` and `by`, the p-value adjustment,
+and the alpha level.
+[`plot_publication()`](https://palp31.github.io/agriDesignR/reference/plot_publication.md)
+uses the mapped grouping factor within each x-axis (and facet) level by
+default; pass `trt` and `by` to override that visual comparison when the
+scientific question requires a different direction.
 
 For a classical analysis of a genuinely balanced design, pass
 `engine = "lm"` explicitly and report why fixed-effects error structure

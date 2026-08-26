@@ -7,7 +7,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/PALP31/agriDesignR/blob/v0.2.0/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/PALP31/agriDesignR/blob/main/DESCRIPTION)
 
 Lopez P (2026). *agriDesignR: Assisted Experimental Design and Mixed
 Model Engine for Agricultural Sciences*. R package version 0.2.0,

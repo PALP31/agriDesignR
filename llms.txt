@@ -252,6 +252,14 @@ rnk <- agri_ranking(fit_lmm, trt = "genotype", control = "G1")
 print(rnk)
 ```
 
+La decisión sobre el bloque es explícita e independiente del motor:
+`block_as = "auto"` conserva el comportamiento histórico, `"fixed"`
+incluye `block` como efecto fijo y `"random"` usa `(1 | block)` con
+`lme4`, `nlme` o `glmmTMB`. Cuando se grafican dos tratamientos,
+[`plot_publication()`](https://palp31.github.io/agriDesignR/reference/plot_publication.md)
+compara por defecto los niveles de `group_var` dentro de cada nivel de
+`x_var`; use `trt` y `by` para definir otra familia de comparaciones.
+
 ------------------------------------------------------------------------
 
 ### 4. Figuras Listas para Publicación (Estilo *Nature / Crop Science*)
